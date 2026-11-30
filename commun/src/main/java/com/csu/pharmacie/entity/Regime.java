@@ -62,6 +62,15 @@ public enum Regime {
         return tauxBeneficiaire;
     }
 
+    /**
+     * Taux patient applicable à un dossier, selon la catégorie confirmée de sa carte.
+     * Cela garde les anciens dossiers BSF / CEC exonérés s'ils sont encore dans une facture
+     * contributive.
+     */
+    public double tauxBeneficiaire(String categorieCarte) {
+        return this == CONTRIBUTIF && estCategorieBsfCec(categorieCarte) ? 0.0 : tauxBeneficiaire;
+    }
+
     /** Complément à 100% de {@link #tauxBeneficiaire()} (80% pour CONTRIBUTIF, 100% sinon). */
     public double tauxSencsu() {
         return 1.0 - tauxBeneficiaire;
@@ -111,9 +120,10 @@ public enum Regime {
 
     /**
      * La catégorie imprimée sur une carte CSU relève-t-elle de ce régime ? Une carte classique
-     * (ou Ndongo Daara, élèves) ne s'emploie pas sur BSF / CEC, ni l'inverse ; une carte Sésame
-     * seulement sur le Plan Sésame (refus depuis le 19/10/2026). {@code null} quand la catégorie
-     * n'est pas reconnue : rien à opposer. Miroir de {@code categorieCompatible} côté écran.
+     * (ou Ndongo Daara, élèves) ne s'emploie pas sur BSF / CEC, ni l'inverse, sauf une carte
+     * BSF / CEC présentée depuis le formulaire contributif : elle est acceptée pour être orientée
+     * vers la facture BSF / CEC. Une carte Sésame relève seulement du Plan Sésame. {@code null}
+     * quand la catégorie n'est pas reconnue. Miroir de {@code categorieCompatible} côté écran.
      */
     public Boolean compatibleAvecCarte(String categorie) {
         String c = java.text.Normalizer.normalize(categorie == null ? "" : categorie, java.text.Normalizer.Form.NFD)
@@ -124,6 +134,9 @@ public enum Regime {
                 || c.contains("ELEVE")) {
             attendus = java.util.EnumSet.of(CONTRIBUTIF, NDONGO_DARA, ELEVES);
         } else if (c.contains("BSF") || c.contains("CEC")) {
+            if (this == CONTRIBUTIF) {
+                return true;
+            }
             attendus = java.util.EnumSet.of(BSF, CEC, BSF_CEC);
         } else if (c.contains("SESAME")) {
             attendus = java.util.EnumSet.of(SESAME);
@@ -131,6 +144,19 @@ public enum Regime {
             return null;
         }
         return attendus.contains(this);
+    }
+
+    private static boolean estCategorieBsfCec(String categorie) {
+        String c = java.text.Normalizer.normalize(categorie == null ? "" : categorie,
+                        java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toUpperCase(java.util.Locale.ROOT);
+        return c.contains("BSF") || c.contains("CEC");
+    }
+
+    /** Envoie une carte BSF / CEC présentée dans le formulaire contributif vers sa facture groupée. */
+    public Regime regimeFacturePourCategorie(String categorie) {
+        return this == CONTRIBUTIF && estCategorieBsfCec(categorie) ? BSF_CEC : this;
     }
 
     /** Régimes encore proposés à la saisie (les régimes hérités sont exclus). */

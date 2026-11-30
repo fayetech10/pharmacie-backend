@@ -469,6 +469,13 @@ public class ServiceFacturation {
             dossier.setIdentiteVerrouillee(true);
         }
         String photoCarte = controlerEligibilite(regime, dossier);
+        Regime regimeInitial = regime;
+        regime = regime.regimeFacturePourCategorie(dossier.getCategorieCarte());
+        if (regime != regimeInitial) {
+            // La catégorie confirmée de la carte détermine la facture mensuelle, même si
+            // l'écran avait démarré dans le formulaire contributif.
+            requete.setRegime(regime);
+        }
         exigerIdentite(dossier);
         requete.appliquerIdentite(dossier);
 
@@ -496,7 +503,7 @@ public class ServiceFacturation {
             throw ExceptionMetier.invalide("Mois invalide : " + mois);
         }
 
-        FactureStructure facture = factureDuMois(structureId, requete.getRegime(), mois, annee, utilisateur);
+        FactureStructure facture = factureDuMois(structureId, regime, mois, annee, utilisateur);
         if (!facture.getStatut().estModifiable()) {
             throw ExceptionMetier.conflit("La facture « " + facture.getRegime().getLibelle() + " » de "
                     + FactureStructure.MOIS[mois] + " " + annee + " est « " + facture.getStatut().getLibelle()

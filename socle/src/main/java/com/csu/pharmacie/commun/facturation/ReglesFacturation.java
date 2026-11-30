@@ -1,17 +1,19 @@
 package com.csu.pharmacie.commun.facturation;
 
-import com.csu.pharmacie.entity.LigneFactureStructure;
-
+import com.csu.pharmacie.entity.DossierPatient;
 import com.csu.pharmacie.entity.FactureStructure;
-import lombok.RequiredArgsConstructor;
+import com.csu.pharmacie.entity.LigneFactureStructure;
 import com.csu.pharmacie.entity.Regime;
 import com.csu.pharmacie.commun.web.ExceptionMetier;
+import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -51,6 +53,14 @@ public class ReglesFacturation {
         double totalBeneficiaire = 0;
         double totalSencsu = 0;
         Set<String> beneficiaires = new HashSet<>();
+        Map<String, DossierPatient> dossiersParId = new HashMap<>();
+        if (facture.getDossiers() != null) {
+            for (DossierPatient dossier : facture.getDossiers()) {
+                if (dossier != null && dossier.getId() != null) {
+                    dossiersParId.put(dossier.getId(), dossier);
+                }
+            }
+        }
         // Suivi du forfait « une fois par enfant » (mode PAR_BENEFICIAIRE).
         Set<String> forfaitDejaApplique = new HashSet<>();
 
@@ -61,7 +71,9 @@ public class ReglesFacturation {
             double montant = montantLigne(regime, ligne, forfaitDejaApplique);
             ligne.setMontant(arrondir(montant));
 
-            double partBeneficiaire = arrondir(montant * regime.tauxBeneficiaire());
+            DossierPatient dossier = ligne.getDossierId() == null ? null : dossiersParId.get(ligne.getDossierId());
+            String categorieCarte = dossier == null ? null : dossier.getCategorieCarte();
+            double partBeneficiaire = arrondir(montant * regime.tauxBeneficiaire(categorieCarte));
             // La part SEN-CSU est le reste (et non un second arrondi) : la somme des deux
             // parts doit tomber exactement sur le montant, sinon les totaux du PDF officiel
             // ne se rapprochent plus au franc près.

@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Une carte CSU ne s'emploie que dans le régime de sa catégorie : une carte classique sur
- * BSF / CEC, ou l'inverse, est refusée à la facturation (19/10/2026).
+ * Une carte CSU s'emploie dans le régime de sa catégorie. Une carte BSF / CEC présentée depuis
+ * le formulaire contributif est acceptée pour être orientée vers la facture BSF / CEC.
  */
 class CategorieCarteRegimeTest {
 
@@ -19,8 +19,8 @@ class CategorieCarteRegimeTest {
     }
 
     @Test
-    void carteCecRefuseeSurLeClassique() {
-        assertThat(Regime.CONTRIBUTIF.compatibleAvecCarte("CEC")).isFalse();
+    void carteBsfCecDepuisLeContributifEstAutoriseeMaisPasLesAutresContributifs() {
+        assertThat(Regime.CONTRIBUTIF.compatibleAvecCarte("CEC")).isTrue();
         assertThat(Regime.NDONGO_DARA.compatibleAvecCarte("BSF")).isFalse();
         assertThat(Regime.ELEVES.compatibleAvecCarte("BSF / CEC")).isFalse();
     }
