@@ -38,6 +38,11 @@ public class SecuriteCentre {
                                 antMatcher(HttpMethod.POST, "/api/factures-structure/*/rejeter"))
                         .hasAnyRole("SERVICE_REGIONAL", "CONTROLEUR", "SERVICE_CENTRAL", "ADMIN")
 
+                        // Restauration d'une facture transmise : Admin ou Service Régional.
+                        // Le périmètre régional est ensuite vérifié dans le service métier.
+                        .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/restaurer-brouillon"))
+                        .hasAnyRole("SERVICE_REGIONAL", "ADMIN")
+
                         // Reprise des factures de l'ancienne application (09/10/2026) : le
                         // Service Régional, pour les structures de sa région (contrôlé en service).
                         // AVANT la règle générale d'écriture, qui n'admet que centre et structure.

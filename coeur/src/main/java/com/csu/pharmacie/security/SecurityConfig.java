@@ -121,6 +121,8 @@ public class SecurityConfig {
                       // Feuilles de soins : délivrance (BCSU), prise en charge (structure), annulation (BCSU) ; contrôle fin en service.
                       .requestMatchers(antMatcher(HttpMethod.POST, "/api/feuilles-soins/**")).hasAnyRole("BCSU", "STRUCTURE_SANITAIRE", "ADMIN")
                       // Facturation des structures : création/envoi (structure) + validation/rejet (SR, Contrôleur) ; contrôle fin en service.
+                      .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/restaurer-brouillon"))
+                      .hasAnyRole("SERVICE_REGIONAL", "ADMIN")
                       .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/**")).hasAnyRole("STRUCTURE_SANITAIRE", "SERVICE_REGIONAL", "CONTROLEUR", "ADMIN")
                       .requestMatchers(antMatcher(HttpMethod.PUT, "/api/factures-structure/**")).hasAnyRole("STRUCTURE_SANITAIRE", "ADMIN")
                       // Purge des brouillons depuis le paramétrage des structures : ouverte au SR
