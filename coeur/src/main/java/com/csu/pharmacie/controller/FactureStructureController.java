@@ -227,6 +227,15 @@ public class FactureStructureController {
         return ResponseEntity.ok(factureService.envoyer(id));
     }
 
+    /**
+     * Restauration administrative : remet une facture envoyée en BROUILLON.
+     * Réservé à l'ADMIN et au SERVICE_REGIONAL.
+     */
+    @PostMapping("/{id}/restaurer-brouillon")
+    public ResponseEntity<FactureStructure> restaurerEnBrouillon(@PathVariable String id) {
+        return ResponseEntity.ok(factureService.restaurerEnBrouillon(id));
+    }
+
     /** Envoi groupé de la facture mensuelle (tous les brouillons du régime + mois/année). */
     @PostMapping("/envoyer-groupe")
     public ResponseEntity<List<FactureStructure>> envoyerGroupe(@Valid @RequestBody EnvoiGroupeRequest request) {

@@ -517,6 +517,7 @@ public class FactureStructureService {
         if (facture.getStatut() != StatutFacture.BROUILLON && !correction) {
             throw new BusinessException("La facture n'est pas dans un état permettant l'envoi");
         }
+        exigerFinDuMois(facture.getMois(), facture.getAnnee());
         if (correction) {
             facture.setCommentaireRejet(null);
         }
@@ -552,6 +553,7 @@ public class FactureStructureService {
         if (user.getRole() != Role.STRUCTURE_SANITAIRE) {
             throw new ForbiddenException("Seule une structure sanitaire peut envoyer ses factures");
         }
+        exigerFinDuMois(mois, annee);
         StructureSanitaire structure = getCurrentStructure(user);
 
         List<FactureStructure> brouillons = factureRepository
@@ -587,6 +589,59 @@ public class FactureStructureService {
             ajouterHistorique(facture, user, nouveauStatut, actionHistorique);
         }
         return factureRepository.saveAll(brouillons);
+    }
+
+    /**
+     * Restauration administrative : remet une facture envoyée en BROUILLON.
+     *
+     * <p>Réservé à l'ADMIN et au SERVICE_REGIONAL. Applicable uniquement sur les factures
+     * dont le statut est ENVOYEE ou SOUMISE_CS (factures envoyées par erreur pendant le mois).
+     * La facture redevient modifiable par la structure émettrice.</p>
+     */
+    @Transactional
+    public FactureStructure restaurerEnBrouillon(String id) {
+        FactureStructure facture = getById(id);
+        User user = getCurrentUser();
+
+        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SERVICE_REGIONAL) {
+            throw new ForbiddenException("Seul un administrateur ou le service régional peut restaurer une facture en brouillon");
+        }
+        if (user.getRole() == Role.SERVICE_REGIONAL
+                && !java.util.Objects.equals(facture.getRegionId(), user.getRegionId())) {
+            throw new ForbiddenException("Cette facture n'appartient pas à votre région");
+        }
+
+        if (facture.getStatut() != StatutFacture.ENVOYEE
+                && facture.getStatut() != StatutFacture.SOUMISE_CS) {
+            throw new BusinessException(
+                    "Seules les factures transmises (ENVOYEE ou SOUMISE_CS) peuvent être restaurées en brouillon");
+        }
+
+        // Réinitialiser les champs de contrôle/validation
+        facture.setControleurId(null);
+        facture.setControleurNom(null);
+        facture.setDateAssignation(null);
+        facture.setCommentaireRejet(null);
+        facture.setStatut(StatutFacture.BROUILLON);
+        facture.setUpdatedAt(LocalDateTime.now());
+
+        HistoriqueDossier evt = new HistoriqueDossier();
+        evt.setDate(LocalDateTime.now());
+        evt.setUtilisateurId(user.getId());
+        evt.setUtilisateurNom(user.getPrenom() + " " + user.getNom());
+        evt.setCommentaire("Restaurée en brouillon par " + user.getRole().name().toLowerCase()
+                + " — envoi précédent annulé");
+        facture.tracer(evt);
+        return factureRepository.save(facture);
+    }
+
+    private void exigerFinDuMois(int mois, int annee) {
+        if (mois <= 0 || annee <= 0) return;
+        LocalDate debutMoisSuivant = YearMonth.of(annee, mois).plusMonths(1).atDay(1);
+        if (LocalDate.now().isBefore(debutMoisSuivant)) {
+            throw new BusinessException("L'envoi n'est possible qu'à partir du 1er du mois suivant (01/"
+                    + String.format("%02d", debutMoisSuivant.getMonthValue()) + "/" + debutMoisSuivant.getYear() + ")");
+        }
     }
 
     /** Bilan d'une clôture mensuelle automatique. */

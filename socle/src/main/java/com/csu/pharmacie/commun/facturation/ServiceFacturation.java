@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -1928,6 +1929,13 @@ public class ServiceFacturation {
         if (!facture.getStatut().estModifiable()) {
             throw ExceptionMetier.conflit("Facture déjà transmise (« "
                     + facture.getStatut().getLibelle() + " »).");
+        }
+        if (facture.getMois() > 0 && facture.getAnnee() > 0) {
+            LocalDate debutMoisSuivant = YearMonth.of(facture.getAnnee(), facture.getMois()).plusMonths(1).atDay(1);
+            if (LocalDate.now().isBefore(debutMoisSuivant)) {
+                throw ExceptionMetier.conflit("L'envoi n'est possible qu'à partir du 1er "
+                        + FactureStructure.MOIS[debutMoisSuivant.getMonthValue()].toLowerCase() + ".");
+            }
         }
         if (facture.getLignes() == null || facture.getLignes().isEmpty()) {
             throw ExceptionMetier.invalide("Une facture sans aucune prestation ne peut pas être transmise.");

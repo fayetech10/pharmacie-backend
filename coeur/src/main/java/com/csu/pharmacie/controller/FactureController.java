@@ -102,6 +102,15 @@ public class FactureController {
         return ResponseEntity.ok(factureService.envoyerFacture(id));
     }
 
+    /**
+     * Restauration administrative : remet une facture pharmacie envoyée en BROUILLON.
+     * Réservé à l'ADMIN et au SERVICE_REGIONAL.
+     */
+    @PostMapping("/{id}/restaurer-brouillon")
+    public ResponseEntity<Facture> restaurerEnBrouillon(@PathVariable String id) {
+        return ResponseEntity.ok(factureService.restaurerEnBrouillon(id));
+    }
+
     @PostMapping("/{id}/assigner-automatiquement")
     public ResponseEntity<Facture> assignerAutomatiquement(@PathVariable String id) {
         return ResponseEntity.ok(factureService.assignerAutomatiquement(id));
