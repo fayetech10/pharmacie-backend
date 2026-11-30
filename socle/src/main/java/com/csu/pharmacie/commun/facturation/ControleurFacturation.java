@@ -169,6 +169,12 @@ public abstract class ControleurFacturation {
         return service().envoyer(id);
     }
 
+    /** Restaure en brouillon une facture transmise par erreur (Admin ou Service Régional). */
+    @PostMapping("/{id}/restaurer-brouillon")
+    public FactureStructure restaurerEnBrouillon(@PathVariable String id) {
+        return service().restaurerEnBrouillon(id);
+    }
+
     /** Envoi groupé de fin de mois. */
     @PostMapping("/envoyer-groupe")
     public List<FactureStructure> envoyerGroupe(@RequestBody Map<String, Object> corps) {
