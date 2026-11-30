@@ -1965,6 +1965,46 @@ public class ServiceFacturation {
         return depot.save(facture);
     }
 
+    /**
+     * Restaure en brouillon une facture transmise par erreur pendant le mois.
+     * Réservé à l'Admin et au Service Régional ; {@link #parId(String)} vérifie le périmètre.
+     */
+    @Transactional
+    public FactureStructure restaurerEnBrouillon(String id) {
+        UtilisateurAuthentifie utilisateur = ContexteUtilisateur.courant();
+        Role role = utilisateur.getRole();
+        if (role != Role.ADMIN && role != Role.SERVICE_REGIONAL) {
+            throw ExceptionMetier.interdit("Seul un administrateur ou le service régional peut restaurer une facture en brouillon");
+        }
+
+        FactureStructure facture = parId(id);
+        if (facture.getStatut() != StatutFacture.ENVOYEE
+                && facture.getStatut() != StatutFacture.SOUMISE_CS) {
+            throw ExceptionMetier.conflit(
+                    "Seules les factures transmises (ENVOYEE ou SOUMISE_CS) peuvent être restaurées en brouillon");
+        }
+
+        String ancienStatut = facture.getStatut().name();
+        LocalDateTime maintenant = LocalDateTime.now();
+        facture.setControleurId(null);
+        facture.setControleurNom(null);
+        facture.setDateAssignation(null);
+        facture.setCommentaireRejet(null);
+        facture.setStatut(StatutFacture.BROUILLON);
+        facture.setUpdatedAt(maintenant);
+        facture.tracer(HistoriqueDossier.builder()
+                .date(maintenant)
+                .utilisateurId(utilisateur.getId())
+                .utilisateurNom(utilisateur.nomComplet())
+                .statut(StatutFacture.BROUILLON.name())
+                .champ("Statut")
+                .ancienneValeur(ancienStatut)
+                .nouvelleValeur(StatutFacture.BROUILLON.name())
+                .commentaire("Restaurée en brouillon par " + role.name().toLowerCase() + " — envoi précédent annulé")
+                .build());
+        return depot.save(facture);
+    }
+
     /** Envoi groupé de fin de mois : tous les brouillons de la période partent ensemble. */
     @Transactional
     public List<FactureStructure> envoyerGroupe(Regime regime, Integer mois, Integer annee) {

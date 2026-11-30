@@ -593,10 +593,7 @@ public class FactureStructureService {
 
     /**
      * Restauration administrative : remet une facture envoyée en BROUILLON.
-     *
-     * <p>Réservé à l'ADMIN et au SERVICE_REGIONAL. Applicable uniquement sur les factures
-     * dont le statut est ENVOYEE ou SOUMISE_CS (factures envoyées par erreur pendant le mois).
-     * La facture redevient modifiable par la structure émettrice.</p>
+     * Réservé à l'ADMIN et au SERVICE_REGIONAL, sur une facture de sa région.
      */
     @Transactional
     public FactureStructure restaurerEnBrouillon(String id) {
@@ -610,14 +607,12 @@ public class FactureStructureService {
                 && !java.util.Objects.equals(facture.getRegionId(), user.getRegionId())) {
             throw new ForbiddenException("Cette facture n'appartient pas à votre région");
         }
-
         if (facture.getStatut() != StatutFacture.ENVOYEE
                 && facture.getStatut() != StatutFacture.SOUMISE_CS) {
             throw new BusinessException(
                     "Seules les factures transmises (ENVOYEE ou SOUMISE_CS) peuvent être restaurées en brouillon");
         }
 
-        // Réinitialiser les champs de contrôle/validation
         facture.setControleurId(null);
         facture.setControleurNom(null);
         facture.setDateAssignation(null);
