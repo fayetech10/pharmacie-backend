@@ -203,7 +203,27 @@ public class ServiceFacturation {
         if (role == Role.SERVICE_REGIONAL) {
             // Sans région sur le compte, rien — et surtout pas la vue nationale.
             String region = utilisateur.getRegionId();
-            factures = region == null || region.isBlank() ? List.of() : depot.findByRegionId(region);
+            if (region == null || region.isBlank()) {
+                factures = List.of();
+            } else {
+                Map<String, FactureStructure> visibles = new LinkedHashMap<>();
+                depot.findByRegionId(region).forEach(f -> visibles.put(f.getId(), f));
+
+                // Les anciennes factures du cœur peuvent ne pas avoir figé leur région.
+                // Les retrouver par leurs structures permet au suivi mensuel de les compter,
+                // sans déplacer les factures dont la région a été explicitement enregistrée.
+                List<StructureDto> structuresRegion = clientIdentite.structuresDeLaRegion(region);
+                List<String> structureIds = (structuresRegion == null ? List.<StructureDto>of() : structuresRegion).stream()
+                        .map(StructureDto::getId)
+                        .filter(Objects::nonNull)
+                        .toList();
+                if (!structureIds.isEmpty()) {
+                    depot.findByStructureSanitaireIdIn(structureIds).stream()
+                            .filter(f -> f.getRegionId() == null || f.getRegionId().isBlank())
+                            .forEach(f -> visibles.putIfAbsent(f.getId(), f));
+                }
+                factures = new ArrayList<>(visibles.values());
+            }
         } else if (role == Role.DISTRICT) {
             String district = utilisateur.getDistrictId();
             factures = district == null || district.isBlank() ? List.of() : depot.findByDistrictId(district);
