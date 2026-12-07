@@ -167,7 +167,8 @@ class FactureStructureExportServiceTest {
         String contenu = texte.toString();
         assertTrue(contenu.contains("1 patient ") || contenu.contains("1 patient\n") || contenu.contains("1 patient   "),
                 "un enfant à trois prestations est un seul patient : " + contenu);
-        assertTrue(contenu.contains("3 prestations"), "les trois prestations restent comptées : " + contenu);
+        assertTrue(contenu.contains("Nombre Prestations/Actes") && contenu.contains("octobre-2026 1 3"),
+                "les trois prestations restent comptées en page de garde : " + contenu);
         assertFalse(contenu.contains("3 patients"), "il ne doit pas compter trois patients : " + contenu);
         assertFalse(contenu.contains("Diagnostic"), "le diagnostic est retiré de l'application : " + contenu);
     }

@@ -38,6 +38,8 @@ public class ControleurEtat {
     private String posteSante;
     @Value("${services.centre-sante-url:http://localhost:8085}")
     private String centreSante;
+    @Value("${services.coeur-url:http://localhost:8090}")
+    private String coeur;
 
     @GetMapping("/health")
     public Mono<Map<String, Object>> sante() {
@@ -47,6 +49,7 @@ public class ControleurEtat {
         cibles.put("pharmacie", pharmacie);
         cibles.put("poste-sante", posteSante);
         cibles.put("centre-sante", centreSante);
+        cibles.put("coeur", coeur);
 
         return Flux.fromIterable(cibles.entrySet())
                 .flatMap(cible -> interroger(cible.getKey(), cible.getValue()))

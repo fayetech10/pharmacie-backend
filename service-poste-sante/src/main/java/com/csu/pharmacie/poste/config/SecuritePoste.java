@@ -50,7 +50,7 @@ public class SecuritePoste {
                         // Étape service régional déléguée par service-centre-sante.
                         .requestMatchers(antMatcher(HttpMethod.POST, "/interne/factures/*/valider-sr"),
                                 antMatcher(HttpMethod.POST, "/interne/factures/*/rejeter-sr"))
-                        .hasAnyRole("SERVICE_REGIONAL", "SERVICE_CENTRAL", "ADMIN")
+                        .hasAnyRole("SERVICE_REGIONAL", "CONTROLEUR", "SERVICE_CENTRAL", "ADMIN")
 
                         .requestMatchers(antMatcher("/interne/**"))
                         .hasAnyRole("CENTRE_SANTE", "STRUCTURE_SANITAIRE", "DISTRICT",

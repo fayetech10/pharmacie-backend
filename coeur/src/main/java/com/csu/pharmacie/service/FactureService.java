@@ -525,7 +525,30 @@ public class FactureService {
     }
 
     /**
-     * Service Régional : REJETEE_NC -> VALIDEE_SR (renvoi direct au central après son rejet).
+     * Service Régional : VALIDEE_SR -> ENVOYEE_NC (transmission au niveau central, 07/12/2026).
+     * Étape distincte de la validation : le central ne voit dans ses « Factures reçues » que les
+     * factures que le service régional lui a effectivement transmises.
+     */
+    @Transactional
+    public Facture transmettreAuCentral(String id) {
+        Facture facture = getFactureById(id);
+        User user = getCurrentUser();
+
+        if (user.getRole() != Role.SERVICE_REGIONAL) {
+            throw new ForbiddenException("Seul le service régional peut transmettre une facture au niveau central");
+        }
+        if (!java.util.Objects.equals(facture.getRegionId(), user.getRegionId())) {
+            throw new ForbiddenException("Cette facture n'appartient pas à votre région");
+        }
+        if (facture.getStatut() != StatutFacture.VALIDEE_SR) {
+            throw new BusinessException("Seules les factures validées par le service régional peuvent être transmises au niveau central");
+        }
+        changerStatut(facture, StatutFacture.ENVOYEE_NC, user, "Transmise au niveau central");
+        return facture;
+    }
+
+    /**
+     * Service Régional : REJETEE_NC -> ENVOYEE_NC (renvoi direct au central après son rejet).
      * Permet au service régional de retransmettre la facture au niveau central pour réexamen,
      * sans repasser par la pharmacie. Elle réapparaît alors dans les « Factures reçues » du central.
      */
@@ -541,15 +564,15 @@ public class FactureService {
             throw new BusinessException("Seules les factures rejetées par le central peuvent être renvoyées au central");
         }
         facture.setCommentaireRejet(null);
-        changerStatut(facture, StatutFacture.VALIDEE_SR, user,
+        changerStatut(facture, StatutFacture.ENVOYEE_NC, user,
                 "Facture renvoyée au niveau central pour réexamen");
         return facture;
     }
 
     /**
      * Validation consciente du niveau :
-     * - Service Régional : ENVOYEE -> VALIDEE_SR (et transmise au central)
-     * - Service Central  : VALIDEE_SR -> VALIDEE_NC
+     * - Service Régional : ENVOYEE -> VALIDEE_SR (transmission séparée : transmettreAuCentral)
+     * - Service Central  : ENVOYEE_NC -> VALIDEE_NC
      */
     @Transactional
     public Facture validerFacture(String id, ValidationRequest request) {
@@ -570,10 +593,10 @@ public class FactureService {
                 throw new BusinessException("Décidez chaque prestation avant de valider cette facture");
             }
             changerStatut(facture, StatutFacture.VALIDEE_SR, user,
-                    hasComment ? commentaire : "Validée et transmise au niveau central");
+                    hasComment ? commentaire : "Validée par le service régional");
         } else if (user.getRole() == Role.SERVICE_CENTRAL) {
-            if (facture.getStatut() != StatutFacture.VALIDEE_SR) {
-                throw new BusinessException("Seules les factures transmises peuvent être validées par le central");
+            if (facture.getStatut() != StatutFacture.ENVOYEE_NC) {
+                throw new BusinessException("Seules les factures transmises par le service régional peuvent être validées par le central");
             }
             changerStatut(facture, StatutFacture.VALIDEE_NC, user,
                     hasComment ? commentaire : "Validée par le niveau central");
@@ -607,7 +630,7 @@ public class FactureService {
     /**
      * Rejet conscient du niveau :
      * - Service Régional : ENVOYEE -> REJETEE_SR (renvoyée à la pharmacie)
-     * - Service Central  : VALIDEE_SR -> REJETEE_NC (reçue par le SR)
+     * - Service Central  : ENVOYEE_NC -> REJETEE_NC (reçue par le SR)
      */
     @Transactional
     public Facture rejeterFacture(String id, ValidationRequest request) {
@@ -626,8 +649,8 @@ public class FactureService {
             facture.setCommentaireRejet(motif);
             changerStatut(facture, StatutFacture.REJETEE_SR, user, motif);
         } else if (user.getRole() == Role.SERVICE_CENTRAL) {
-            if (facture.getStatut() != StatutFacture.VALIDEE_SR) {
-                throw new BusinessException("Seules les factures transmises peuvent être rejetées par le central");
+            if (facture.getStatut() != StatutFacture.ENVOYEE_NC) {
+                throw new BusinessException("Seules les factures transmises par le service régional peuvent être rejetées par le central");
             }
             facture.setCommentaireRejet(motif);
             changerStatut(facture, StatutFacture.REJETEE_NC, user, motif);

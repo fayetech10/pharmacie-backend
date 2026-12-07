@@ -9,8 +9,11 @@ import java.util.Set;
  * <pre>
  *   Poste de santé :  BROUILLON → SOUMISE_CS → (REJETEE_CS) → ENVOYEE → …
  *   Centre / EPS   :  BROUILLON → ENVOYEE → …
- *   Commun         :  ENVOYEE → VALIDEE_SR → VALIDEE_NC → PAYEE
- *                             ↘ REJETEE_SR          ↘ REJETEE_NC
+ *   Commun         :  ENVOYEE → VALIDEE_SR → ENVOYEE_NC → VALIDEE_NC → PAYEE
+ *                             ↘ REJETEE_SR             ↘ REJETEE_NC
+ *
+ *   VALIDEE_SR → ENVOYEE_NC : transmission explicite au niveau central par le service
+ *   régional (07/12/2026) ; le central ne valide / rejette qu'une facture ENVOYEE_NC.
  * </pre>
  */
 public enum StatutFacture {

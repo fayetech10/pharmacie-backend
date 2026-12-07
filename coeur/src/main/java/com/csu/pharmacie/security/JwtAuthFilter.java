@@ -61,11 +61,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
                 if (motDePasseAChanger(userEmail) && !cheminAutorise(request)) {
-                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                    response.setContentType("application/json");
-                    response.setCharacterEncoding("UTF-8");
-                    response.getWriter().write("{\"message\":\"Mot de passe provisoire :"
-                            + " choisissez votre mot de passe avant d'utiliser l'application\"}");
+                    ecrireErreurJson(response, HttpServletResponse.SC_FORBIDDEN,
+                            "Mot de passe provisoire : choisissez votre mot de passe avant d'utiliser l'application");
                     return;
                 }
 
@@ -78,16 +75,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 }
             }
         } catch (ExpiredJwtException e) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("Session expirée");
+            ecrireErreurJson(response, HttpServletResponse.SC_UNAUTHORIZED, "Session expirée");
             return;
-        } catch (JwtException e) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("Token invalide");
+        } catch (JwtException | IllegalArgumentException e) {
+            ecrireErreurJson(response, HttpServletResponse.SC_UNAUTHORIZED, "Token invalide");
             return;
         }
         
         filterChain.doFilter(request, response);
+    }
+
+    private static void ecrireErreurJson(HttpServletResponse response, int statut, String message) throws IOException {
+        response.setStatus(statut);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"message\":\"" + message + "\"}");
     }
 
     private boolean motDePasseAChanger(String email) {

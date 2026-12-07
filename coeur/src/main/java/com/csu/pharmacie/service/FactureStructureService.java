@@ -220,7 +220,7 @@ public class FactureStructureService {
     @Transactional
     public FactureStructure creer(FactureStructureRequest request) {
         User user = getCurrentUser();
-        if (user.getRole() != Role.STRUCTURE_SANITAIRE) {
+        if (!agentDeStructure(user)) {
             throw new ForbiddenException("Seule une structure sanitaire peut créer une facture");
         }
         StructureSanitaire structure = getCurrentStructure(user);
@@ -510,7 +510,7 @@ public class FactureStructureService {
     public FactureStructure envoyer(String id) {
         FactureStructure facture = getById(id);
         User user = getCurrentUser();
-        if (user.getRole() != Role.STRUCTURE_SANITAIRE) {
+        if (!agentDeStructure(user)) {
             throw new ForbiddenException("Seule une structure sanitaire peut envoyer une facture");
         }
         boolean correction = facture.getStatut() == StatutFacture.REJETEE_SR || facture.getStatut() == StatutFacture.REJETEE_CS;
@@ -550,7 +550,7 @@ public class FactureStructureService {
     @Transactional
     public List<FactureStructure> envoyerGroupe(Regime regime, int mois, int annee) {
         User user = getCurrentUser();
-        if (user.getRole() != Role.STRUCTURE_SANITAIRE) {
+        if (!agentDeStructure(user)) {
             throw new ForbiddenException("Seule une structure sanitaire peut envoyer ses factures");
         }
         exigerFinDuMois(mois, annee);
@@ -846,7 +846,7 @@ public class FactureStructureService {
     public FactureStructure validerPoste(String id, String commentaire) {
         FactureStructure facture = getById(id);
         User user = getCurrentUser();
-        if (user.getRole() != Role.STRUCTURE_SANITAIRE) {
+        if (!agentDeStructure(user)) {
             throw new ForbiddenException("Seul un centre de santé peut valider une facture de poste");
         }
         if (!estFactureDePosteRattache(facture, user)) {
@@ -868,7 +868,7 @@ public class FactureStructureService {
     public FactureStructure rejeterPoste(String id, String motif) {
         FactureStructure facture = getById(id);
         User user = getCurrentUser();
-        if (user.getRole() != Role.STRUCTURE_SANITAIRE) {
+        if (!agentDeStructure(user)) {
             throw new ForbiddenException("Seul un centre de santé peut rejeter une facture de poste");
         }
         if (!estFactureDePosteRattache(facture, user)) {
@@ -902,7 +902,7 @@ public class FactureStructureService {
         if (user.getRole() == Role.SERVICE_REGIONAL || user.getRole() == Role.ADMIN) {
             return;
         }
-        if (user.getRole() != Role.STRUCTURE_SANITAIRE) {
+        if (!agentDeStructure(user)) {
             throw new ForbiddenException("Seule une structure sanitaire ou le service régional peut modifier ces saisies");
         }
         if (facture.getStatut() != StatutFacture.BROUILLON
@@ -1143,7 +1143,7 @@ public class FactureStructureService {
                     .filter(f -> f != null && f.getStatut() != StatutFacture.BROUILLON)
                     .filter(f -> posteIds.contains(f.getStructureSanitaireId()))
                     .collect(Collectors.toList());
-        } else if (user.getRole() == Role.STRUCTURE_SANITAIRE) {
+        } else if (agentDeStructure(user)) {
             if (user.getStructureSanitaireId() == null) {
                 return new ArrayList<>();
             }

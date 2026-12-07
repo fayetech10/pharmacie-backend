@@ -119,16 +119,18 @@ public class SecurityConfig {
                       .requestMatchers(antMatcher(HttpMethod.PUT, "/api/structures-sanitaires/**")).hasAnyRole("SERVICE_REGIONAL", "ADMIN")
                       .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/structures-sanitaires/**")).hasAnyRole("SERVICE_REGIONAL", "ADMIN")
                       // Feuilles de soins : délivrance (BCSU), prise en charge (structure), annulation (BCSU) ; contrôle fin en service.
-                      .requestMatchers(antMatcher(HttpMethod.POST, "/api/feuilles-soins/**")).hasAnyRole("BCSU", "STRUCTURE_SANITAIRE", "ADMIN")
+                      .requestMatchers(antMatcher(HttpMethod.POST, "/api/feuilles-soins/**")).hasAnyRole("BCSU", "POSTE_SANTE", "CENTRE_SANTE", "STRUCTURE_SANITAIRE", "ADMIN")
                       // Facturation des structures : création/envoi (structure) + validation/rejet (SR, Contrôleur) ; contrôle fin en service.
                       .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/restaurer-brouillon"))
                       .hasAnyRole("SERVICE_REGIONAL", "ADMIN")
-                      .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/**")).hasAnyRole("STRUCTURE_SANITAIRE", "SERVICE_REGIONAL", "CONTROLEUR", "ADMIN")
-                      .requestMatchers(antMatcher(HttpMethod.PUT, "/api/factures-structure/**")).hasAnyRole("STRUCTURE_SANITAIRE", "ADMIN")
+                      .requestMatchers(antMatcher(HttpMethod.PUT, "/api/factures-structure/*/region"))
+                      .hasAnyRole("SERVICE_REGIONAL", "ADMIN")
+                      .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/**")).hasAnyRole("POSTE_SANTE", "CENTRE_SANTE", "STRUCTURE_SANITAIRE", "SERVICE_REGIONAL", "CONTROLEUR", "ADMIN")
+                      .requestMatchers(antMatcher(HttpMethod.PUT, "/api/factures-structure/**")).hasAnyRole("POSTE_SANTE", "CENTRE_SANTE", "STRUCTURE_SANITAIRE", "ADMIN")
                       // Purge des brouillons depuis le paramétrage des structures : ouverte au SR
                       // (déclarée avant la règle générale, plus spécifique d'abord).
                       .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/factures-structure/brouillons")).hasAnyRole("SERVICE_REGIONAL", "ADMIN")
-                      .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/factures-structure/**")).hasAnyRole("STRUCTURE_SANITAIRE", "ADMIN")
+                      .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/factures-structure/**")).hasAnyRole("POSTE_SANTE", "CENTRE_SANTE", "STRUCTURE_SANITAIRE", "ADMIN")
                       .anyRequest().authenticated();
               })
               .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

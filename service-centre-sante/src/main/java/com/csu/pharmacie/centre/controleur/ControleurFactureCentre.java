@@ -253,6 +253,41 @@ public class ControleurFactureCentre extends ControleurFacturation {
         return service.validerParServiceRegional(id, corps == null ? null : corps.get("commentaire"));
     }
 
+    @PostMapping("/{id}/transmettre-central")
+    public FactureStructure transmettreAuCentral(@PathVariable String id) {
+        return service.transmettreAuCentral(id);
+    }
+
+    /** Après un rejet du central : renvoi à la structure (REJETEE_NC → REJETEE_SR). */
+    @PostMapping("/{id}/renvoyer-structure")
+    public FactureStructure renvoyerRejetCentralAStructure(@PathVariable String id) {
+        return service.renvoyerRejetCentralAStructure(id);
+    }
+
+    /** Après un rejet du central : retransmission pour réexamen (REJETEE_NC → ENVOYEE_NC). */
+    @PostMapping("/{id}/renvoyer-central")
+    public FactureStructure retransmettreAuCentral(@PathVariable String id) {
+        return service.retransmettreAuCentral(id);
+    }
+
+    // ────────────────────────── étape niveau central ──────────────────────────
+
+    @PostMapping("/{id}/valider-central")
+    public FactureStructure validerParCentral(@PathVariable String id,
+                                              @RequestBody(required = false) Map<String, String> corps) {
+        return service.validerParCentral(id, corps == null ? null : corps.get("commentaire"));
+    }
+
+    @PostMapping("/{id}/rejeter-central")
+    public FactureStructure rejeterParCentral(@PathVariable String id, @RequestBody Map<String, String> corps) {
+        return service.rejeterParCentral(id, corps.getOrDefault("commentaire", corps.get("motif")));
+    }
+
+    @PostMapping("/{id}/payer")
+    public FactureStructure payerParCentral(@PathVariable String id) {
+        return service.payerParCentral(id);
+    }
+
     @PostMapping("/{id}/rejeter")
     public FactureStructure rejeterServiceRegional(@PathVariable String id,
                                                    @RequestBody Map<String, String> corps) {

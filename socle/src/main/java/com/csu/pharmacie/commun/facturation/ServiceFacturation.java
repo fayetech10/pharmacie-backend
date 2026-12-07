@@ -2100,9 +2100,8 @@ public class ServiceFacturation {
 
     /** Affecte une facture transmise au contrôleur actif le moins chargé de sa région. */
     private void assignerControleurAutomatique(FactureStructure facture) {
-        String regionId = facture.getRegionId();
-        if (regionId == null || regionId.isBlank()) {
-            regionId = clientIdentite.structure(facture.getStructureSanitaireId()).getRegionId();
+        String regionId = regionDe(facture);
+        if (regionId != null && (facture.getRegionId() == null || facture.getRegionId().isBlank())) {
             facture.setRegionId(regionId);
         }
         if (regionId == null || regionId.isBlank()) {
@@ -2211,6 +2210,129 @@ public class ServiceFacturation {
         evenement.setCommentaire(commentaire);
         facture.tracer(evenement);
         return depot.save(facture);
+    }
+
+    /**
+     * Transmission au niveau central par le service régional : {@code VALIDEE_SR → ENVOYEE_NC}
+     * (07/12/2026). Étape distincte de la validation : le central ne reçoit que ce que le
+     * service régional lui transmet explicitement.
+     */
+    @Transactional
+    public FactureStructure transmettreAuCentral(String id) {
+        UtilisateurAuthentifie utilisateur = ContexteUtilisateur.courant();
+        if (utilisateur.getRole() != Role.SERVICE_REGIONAL) {
+            throw ExceptionMetier.interdit("Seul le service régional peut transmettre une facture au niveau central.");
+        }
+        FactureStructure facture = chargerPourRegion(id, utilisateur);
+        exigerStatut(facture, StatutFacture.VALIDEE_SR, "transmise au niveau central");
+        facture.setStatut(StatutFacture.ENVOYEE_NC);
+        facture.setUpdatedAt(LocalDateTime.now());
+        facture.tracer(evenement(StatutFacture.ENVOYEE_NC, utilisateur, "Transmise au niveau central"));
+        return depot.save(facture);
+    }
+
+    // ────────────────────────── étape niveau central (07/12/2026) ──────────────────────────
+
+    /** Validation par le niveau central : {@code ENVOYEE_NC → VALIDEE_NC}. */
+    @Transactional
+    public FactureStructure validerParCentral(String id, String commentaire) {
+        UtilisateurAuthentifie utilisateur = exigerNiveauCentral();
+        FactureStructure facture = charger(id);
+        exigerStatut(facture, StatutFacture.ENVOYEE_NC, "validée par le niveau central");
+        facture.setStatut(StatutFacture.VALIDEE_NC);
+        facture.setCommentaireRejet(null);
+        facture.setUpdatedAt(LocalDateTime.now());
+        HistoriqueDossier evenement = evenement(StatutFacture.VALIDEE_NC, utilisateur, "Validée par le niveau central");
+        evenement.setCommentaire(commentaire);
+        facture.tracer(evenement);
+        return depot.save(facture);
+    }
+
+    /**
+     * Rejet par le niveau central : {@code ENVOYEE_NC → REJETEE_NC}. La facture revient au
+     * service régional, qui la renvoie à la structure ou la retransmet au central.
+     */
+    @Transactional
+    public FactureStructure rejeterParCentral(String id, String motif) {
+        UtilisateurAuthentifie utilisateur = exigerNiveauCentral();
+        if (motif == null || motif.isBlank()) {
+            throw ExceptionMetier.invalide("Le motif du rejet est obligatoire.");
+        }
+        FactureStructure facture = charger(id);
+        exigerStatut(facture, StatutFacture.ENVOYEE_NC, "rejetée par le niveau central");
+        facture.setStatut(StatutFacture.REJETEE_NC);
+        facture.setCommentaireRejet(motif.trim());
+        facture.setUpdatedAt(LocalDateTime.now());
+        HistoriqueDossier evenement = evenement(StatutFacture.REJETEE_NC, utilisateur, "Rejetée par le niveau central");
+        evenement.setCommentaire(motif.trim());
+        facture.tracer(evenement);
+        return depot.save(facture);
+    }
+
+    /** Paiement enregistré par le niveau central : {@code VALIDEE_NC → PAYEE}. */
+    @Transactional
+    public FactureStructure payerParCentral(String id) {
+        UtilisateurAuthentifie utilisateur = exigerNiveauCentral();
+        FactureStructure facture = charger(id);
+        exigerStatut(facture, StatutFacture.VALIDEE_NC, "payée");
+        facture.setStatut(StatutFacture.PAYEE);
+        facture.setUpdatedAt(LocalDateTime.now());
+        facture.tracer(evenement(StatutFacture.PAYEE, utilisateur, "Facture payée"));
+        return depot.save(facture);
+    }
+
+    /**
+     * Service régional, après un rejet du central : renvoi à la structure pour correction
+     * ({@code REJETEE_NC → REJETEE_SR}). Le motif du central accompagne la facture.
+     */
+    @Transactional
+    public FactureStructure renvoyerRejetCentralAStructure(String id) {
+        UtilisateurAuthentifie utilisateur = exigerServiceRegional();
+        FactureStructure facture = chargerPourRegion(id, utilisateur);
+        exigerStatut(facture, StatutFacture.REJETEE_NC, "renvoyée à la structure");
+        facture.setStatut(StatutFacture.REJETEE_SR);
+        facture.setUpdatedAt(LocalDateTime.now());
+        HistoriqueDossier evenement = evenement(StatutFacture.REJETEE_SR, utilisateur,
+                "Rejet du niveau central renvoyé à la structure pour correction");
+        evenement.setCommentaire(facture.getCommentaireRejet());
+        facture.tracer(evenement);
+        return depot.save(facture);
+    }
+
+    /**
+     * Service régional, après un rejet du central : retransmission directe pour réexamen
+     * ({@code REJETEE_NC → ENVOYEE_NC}), sans repasser par la structure.
+     */
+    @Transactional
+    public FactureStructure retransmettreAuCentral(String id) {
+        UtilisateurAuthentifie utilisateur = exigerServiceRegional();
+        FactureStructure facture = chargerPourRegion(id, utilisateur);
+        exigerStatut(facture, StatutFacture.REJETEE_NC, "renvoyée au niveau central");
+        facture.setStatut(StatutFacture.ENVOYEE_NC);
+        facture.setCommentaireRejet(null);
+        facture.setUpdatedAt(LocalDateTime.now());
+        facture.tracer(evenement(StatutFacture.ENVOYEE_NC, utilisateur, "Renvoyée au niveau central pour réexamen"));
+        return depot.save(facture);
+    }
+
+    private static UtilisateurAuthentifie exigerNiveauCentral() {
+        UtilisateurAuthentifie utilisateur = ContexteUtilisateur.courant();
+        if (utilisateur.getRole() != Role.SERVICE_CENTRAL) {
+            throw ExceptionMetier.interdit("Seul le niveau central peut effectuer cette action.");
+        }
+        return utilisateur;
+    }
+
+    private static UtilisateurAuthentifie exigerServiceRegional() {
+        UtilisateurAuthentifie utilisateur = ContexteUtilisateur.courant();
+        if (utilisateur.getRole() != Role.SERVICE_REGIONAL) {
+            throw ExceptionMetier.interdit("Seul le service régional peut effectuer cette action.");
+        }
+        return utilisateur;
+    }
+
+    private FactureStructure charger(String id) {
+        return depot.findById(id).orElseThrow(() -> ExceptionMetier.introuvable("Facture introuvable : " + id));
     }
 
     /** Enregistre la décision du contrôleur sur une prestation sans trancher la facture entière. */

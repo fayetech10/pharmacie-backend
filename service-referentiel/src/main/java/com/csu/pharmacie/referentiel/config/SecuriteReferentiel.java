@@ -40,6 +40,9 @@ public class SecuriteReferentiel {
                         .requestMatchers(antMatcher(HttpMethod.PUT, "/api/hors-csu/**"))
                         .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL",
                                 "CENTRE_SANTE", "POSTE_SANTE", "STRUCTURE_SANITAIRE")
+                        .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/hors-csu/**"))
+                        .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL",
+                                "CENTRE_SANTE", "POSTE_SANTE", "STRUCTURE_SANITAIRE")
 
                         // Nomenclature CSU : lecture pour tous, écriture pour le niveau central.
                         .requestMatchers(antMatcher(HttpMethod.POST, "/api/referentiel/**"))

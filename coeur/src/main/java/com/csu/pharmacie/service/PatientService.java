@@ -75,7 +75,7 @@ public class PatientService {
      */
     public List<Patient> getAll() {
         User user = getCurrentUser();
-        if (user.getRole() == Role.STRUCTURE_SANITAIRE && user.getStructureSanitaireId() != null) {
+        if (user.getRole() != null && user.getRole().estStructureSanitaire() && user.getStructureSanitaireId() != null) {
             return patientRepository.findDistinctByStructureSanitaireId(user.getStructureSanitaireId());
         }
         // Agent BCSU : ne voit que les patients qu'il a créés ou ceux de ses collègues

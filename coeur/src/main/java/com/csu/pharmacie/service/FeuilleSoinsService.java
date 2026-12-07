@@ -85,6 +85,8 @@ public class FeuilleSoinsService {
                 break;
             }
             case STRUCTURE_SANITAIRE:
+            case POSTE_SANTE:
+            case CENTRE_SANTE:
                 feuilles = feuilleRepository.findByStructureSanitaireId(user.getStructureSanitaireId());
                 break;
             default:
@@ -142,7 +144,9 @@ public class FeuilleSoinsService {
                     throw new ForbiddenException("Accès refusé");
                 }
                 return;
-            case STRUCTURE_SANITAIRE: {
+            case STRUCTURE_SANITAIRE:
+            case POSTE_SANTE:
+            case CENTRE_SANTE: {
                 StructureSanitaire structure = getCurrentStructure(user);
                 // Déjà déposée chez elle, ou émise par SON BCSU (patient qui présente la feuille).
                 boolean deposeeChezElle = Objects.equals(feuille.getStructureSanitaireId(), structure.getId());
@@ -211,7 +215,8 @@ public class FeuilleSoinsService {
     @Transactional
     public FeuilleSoins remplirPriseEnCharge(String id, PriseEnChargeFeuilleRequest request) {
         User user = getCurrentUser();
-        if (user.getRole() != Role.STRUCTURE_SANITAIRE && user.getRole() != Role.ADMIN) {
+        boolean estStructure = user.getRole() != null && user.getRole().estStructureSanitaire();
+        if (!estStructure && user.getRole() != Role.ADMIN) {
             throw new ForbiddenException("Seule une structure sanitaire peut remplir la prise en charge");
         }
         FeuilleSoins feuille = getById(id);
@@ -222,7 +227,7 @@ public class FeuilleSoinsService {
             throw new BusinessException("Cette feuille de soins est déjà rattachée à une facture");
         }
 
-        if (user.getRole() == Role.STRUCTURE_SANITAIRE) {
+        if (estStructure) {
             StructureSanitaire structure = getCurrentStructure(user);
             feuille.setStructureSanitaireId(structure.getId());
             feuille.setStructureNom(structure.getNom());

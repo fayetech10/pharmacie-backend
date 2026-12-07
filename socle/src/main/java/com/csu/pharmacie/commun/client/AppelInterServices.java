@@ -2,6 +2,7 @@ package com.csu.pharmacie.commun.client;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import com.csu.pharmacie.commun.web.ExceptionMetier;
 
@@ -29,8 +30,12 @@ public final class AppelInterServices {
 
     /** Construit un client pointant sur {@code urlBase}, qui rejoue le jeton de l'appelant. */
     public static RestClient client(RestClient.Builder builder, String urlBase) {
+        SimpleClientHttpRequestFactory fabrique = new SimpleClientHttpRequestFactory();
+        fabrique.setConnectTimeout(5_000);
+        fabrique.setReadTimeout(30_000);
         return builder
                 .baseUrl(urlBase)
+                .requestFactory(fabrique)
                 .requestInterceptor((requete, corps, execution) -> {
                     String jeton = JetonCourant.entete();
                     if (jeton != null && requete.getHeaders().getFirst("Authorization") == null) {

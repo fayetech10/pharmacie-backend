@@ -38,6 +38,20 @@ public class SecuriteCentre {
                                 antMatcher(HttpMethod.POST, "/api/factures-structure/*/rejeter"))
                         .hasAnyRole("SERVICE_REGIONAL", "CONTROLEUR", "SERVICE_CENTRAL", "ADMIN")
 
+                        // Transmission au niveau central (VALIDEE_SR → ENVOYEE_NC) : service
+                        // régional seul ; sa région est vérifiée dans le service métier.
+                        .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/transmettre-central"),
+                                antMatcher(HttpMethod.POST, "/api/factures-structure/*/renvoyer-structure"),
+                                antMatcher(HttpMethod.POST, "/api/factures-structure/*/renvoyer-central"))
+                        .hasRole("SERVICE_REGIONAL")
+
+                        // Étape niveau central (07/12/2026) : validation, rejet, paiement d'une
+                        // facture que le service régional a transmise (ENVOYEE_NC).
+                        .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/valider-central"),
+                                antMatcher(HttpMethod.POST, "/api/factures-structure/*/rejeter-central"),
+                                antMatcher(HttpMethod.POST, "/api/factures-structure/*/payer"))
+                        .hasRole("SERVICE_CENTRAL")
+
                         // Restauration d'une facture transmise : Admin ou Service Régional.
                         // Le périmètre régional est ensuite vérifié dans le service métier.
                         .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/restaurer-brouillon"))

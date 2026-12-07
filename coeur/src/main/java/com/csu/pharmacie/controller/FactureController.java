@@ -126,6 +126,11 @@ public class FactureController {
         return ResponseEntity.ok(factureService.renvoyerAPharmacie(id));
     }
 
+    @PostMapping("/{id}/transmettre-central")
+    public ResponseEntity<Facture> transmettreAuCentral(@PathVariable String id) {
+        return ResponseEntity.ok(factureService.transmettreAuCentral(id));
+    }
+
     @PostMapping("/{id}/renvoyer-central")
     public ResponseEntity<Facture> renvoyerAuCentral(@PathVariable String id) {
         return ResponseEntity.ok(factureService.renvoyerAuCentral(id));

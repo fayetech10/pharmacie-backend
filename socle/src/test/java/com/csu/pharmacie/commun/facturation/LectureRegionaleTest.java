@@ -144,6 +144,96 @@ class LectureRegionaleTest {
                 service.validerParServiceRegional("F-COEUR-THIES", null).getStatut());
     }
 
+    // ══════════════════════ transmission au central ══════════════════════
+
+    @Test
+    void uneFactureValideeEstTransmiseAuCentral() {
+        FactureStructure facture = facture("F-THIES", "cs-thies", THIES);
+        facture.setStatut(StatutFacture.VALIDEE_SR);
+        FactureStructure transmise = service.transmettreAuCentral("F-THIES");
+        assertEquals(StatutFacture.ENVOYEE_NC, transmise.getStatut());
+        assertFalse(transmise.getHistorique().isEmpty(), "La transmission doit être tracée");
+    }
+
+    @Test
+    void seuleUneFactureValideeParLeServiceRegionalPeutEtreTransmise() {
+        facture("F-THIES", "cs-thies", THIES); // encore ENVOYEE : pas validée
+        ExceptionMetier refus = assertThrows(ExceptionMetier.class, () -> service.transmettreAuCentral("F-THIES"));
+        assertNotEquals(HttpStatus.FORBIDDEN, refus.getStatut());
+        verify(depot, never()).save(any(FactureStructure.class));
+    }
+
+    @Test
+    void laTransmissionEstReserveeAuServiceRegionalDeLaRegion() {
+        facture("F-DAKAR", "cs-dakar", DAKAR).setStatut(StatutFacture.VALIDEE_SR);
+        refuse(() -> service.transmettreAuCentral("F-DAKAR"));
+
+        facture("F-THIES", "cs-thies", THIES).setStatut(StatutFacture.VALIDEE_SR);
+        connecter(Role.CONTROLEUR, THIES);
+        refuse(() -> service.transmettreAuCentral("F-THIES"));
+        verify(depot, never()).save(any(FactureStructure.class));
+    }
+
+    // ══════════════════════ étape niveau central ══════════════════════
+
+    @Test
+    void leCentralValidePuisPaieUneFactureTransmise() {
+        facture("F-THIES", "cs-thies", THIES).setStatut(StatutFacture.ENVOYEE_NC);
+        connecter(Role.SERVICE_CENTRAL, null);
+        assertEquals(StatutFacture.VALIDEE_NC, service.validerParCentral("F-THIES", null).getStatut());
+        assertEquals(StatutFacture.PAYEE, service.payerParCentral("F-THIES").getStatut());
+    }
+
+    @Test
+    void leCentralNeTraiteQueLesFacturesTransmises() {
+        facture("F-THIES", "cs-thies", THIES).setStatut(StatutFacture.VALIDEE_SR); // pas encore transmise
+        connecter(Role.SERVICE_CENTRAL, null);
+        ExceptionMetier refus = assertThrows(ExceptionMetier.class, () -> service.validerParCentral("F-THIES", null));
+        assertNotEquals(HttpStatus.FORBIDDEN, refus.getStatut());
+        assertThrows(ExceptionMetier.class, () -> service.payerParCentral("F-THIES"));
+        verify(depot, never()).save(any(FactureStructure.class));
+    }
+
+    @Test
+    void leRejetCentralExigeUnMotifEtRevientAuServiceRegional() {
+        FactureStructure facture = facture("F-THIES", "cs-thies", THIES);
+        facture.setStatut(StatutFacture.ENVOYEE_NC);
+        connecter(Role.SERVICE_CENTRAL, null);
+        assertThrows(ExceptionMetier.class, () -> service.rejeterParCentral("F-THIES", "  "));
+
+        FactureStructure rejetee = service.rejeterParCentral("F-THIES", "Pièces manquantes");
+        assertEquals(StatutFacture.REJETEE_NC, rejetee.getStatut());
+        assertEquals("Pièces manquantes", rejetee.getCommentaireRejet());
+
+        // Le service régional la retransmet pour réexamen…
+        connecter(Role.SERVICE_REGIONAL, THIES);
+        assertEquals(StatutFacture.ENVOYEE_NC, service.retransmettreAuCentral("F-THIES").getStatut());
+
+        // … ou, après un nouveau rejet, la renvoie à la structure avec le motif du central.
+        connecter(Role.SERVICE_CENTRAL, null);
+        service.rejeterParCentral("F-THIES", "Tarif erroné");
+        connecter(Role.SERVICE_REGIONAL, THIES);
+        FactureStructure renvoyee = service.renvoyerRejetCentralAStructure("F-THIES");
+        assertEquals(StatutFacture.REJETEE_SR, renvoyee.getStatut());
+        assertEquals("Tarif erroné", renvoyee.getCommentaireRejet());
+        assertTrue(renvoyee.getStatut().estModifiable(), "La structure doit pouvoir corriger la facture");
+    }
+
+    @Test
+    void lesActionsCentralesSontReserveesAuCentral() {
+        facture("F-THIES", "cs-thies", THIES).setStatut(StatutFacture.ENVOYEE_NC);
+        refuse(() -> service.validerParCentral("F-THIES", null)); // connecté en service régional
+        refuse(() -> service.rejeterParCentral("F-THIES", "Motif"));
+        refuse(() -> service.payerParCentral("F-THIES"));
+
+        facture("F-DAKAR", "cs-dakar", DAKAR).setStatut(StatutFacture.REJETEE_NC);
+        refuse(() -> service.retransmettreAuCentral("F-DAKAR"));
+        refuse(() -> service.renvoyerRejetCentralAStructure("F-DAKAR"));
+        connecter(Role.SERVICE_CENTRAL, null);
+        refuse(() -> service.retransmettreAuCentral("F-DAKAR"));
+        verify(depot, never()).save(any(FactureStructure.class));
+    }
+
     // ══════════════════════════ jeux d'essai ══════════════════════════
 
     private static void refuse(Executable appel) {

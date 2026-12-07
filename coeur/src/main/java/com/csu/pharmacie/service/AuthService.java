@@ -51,7 +51,7 @@ public class AuthService {
 
         String structType = null;
         String structNom = null;
-        if (user.getRole() == Role.STRUCTURE_SANITAIRE && user.getStructureSanitaireId() != null) {
+        if (user.getRole() != null && user.getRole().estStructureSanitaire() && user.getStructureSanitaireId() != null) {
             com.csu.pharmacie.entity.StructureSanitaire ss = structureRepository.findById(user.getStructureSanitaireId()).orElse(null);
             if (ss != null) {
                 structType = ss.getTypeStructure();

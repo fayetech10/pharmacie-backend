@@ -43,12 +43,17 @@ public class SecuriteIdentite {
                         .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL")
                         .requestMatchers(antMatcher(HttpMethod.PUT, "/api/districts/**"))
                         .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL")
+                        .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/districts/**"))
+                        .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL")
                         .requestMatchers(antMatcher(HttpMethod.POST, "/api/structures-sanitaires/**"))
                         .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL")
                         .requestMatchers(antMatcher(HttpMethod.PUT, "/api/structures-sanitaires/**"))
                         .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL")
+                        .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/structures-sanitaires/**"))
+                        .hasAnyRole("ADMIN", "SERVICE_CENTRAL", "SERVICE_REGIONAL")
                         .requestMatchers(antMatcher(HttpMethod.POST, "/api/regions/**")).hasRole("ADMIN")
                         .requestMatchers(antMatcher(HttpMethod.PUT, "/api/regions/**")).hasRole("ADMIN")
+                        .requestMatchers(antMatcher(HttpMethod.DELETE, "/api/regions/**")).hasRole("ADMIN")
 
                         .anyRequest().authenticated())
                 .build();

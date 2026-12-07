@@ -335,7 +335,8 @@ public class StatsService {
 
     private static boolean estValidee(Facture f) {
         StatutFacture s = f.getStatut();
-        return s == StatutFacture.VALIDEE_SR || s == StatutFacture.VALIDEE_NC || s == StatutFacture.PAYEE;
+        return s == StatutFacture.VALIDEE_SR || s == StatutFacture.ENVOYEE_NC
+                || s == StatutFacture.VALIDEE_NC || s == StatutFacture.PAYEE;
     }
 
     private static boolean estRejetee(Facture f) {
