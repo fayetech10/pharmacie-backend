@@ -11,6 +11,8 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, String> {
     Optional<User> findByEmail(String email);
+    Optional<User> findByEmailIgnoreCase(String email);
+    boolean existsByEmailIgnoreCase(String email);
 
     /** Identifiant de connexion alternatif attribué à l'import (pharmacies, structures). */
     Optional<User> findByUsernameIgnoreCase(String username);

@@ -41,6 +41,25 @@ public class PharmacieController {
         return ResponseEntity.ok(pharmacieService.updatePharmacie(id, request));
     }
 
+    /** Active ou désactive une pharmacie — et ses comptes de connexion avec elle. */
+    @PutMapping("/{id}/activation")
+    public ResponseEntity<Pharmacie> basculerActivation(@PathVariable String id, @RequestParam boolean actif) {
+        return ResponseEntity.ok(pharmacieService.basculerActivation(id, actif));
+    }
+
+    /**
+     * Réinitialise le mot de passe du compte de connexion de la pharmacie (ou le crée s'il
+     * manque). Le mot de passe temporaire n'apparaît que dans cette réponse.
+     */
+    @PostMapping("/{id}/reinitialiser-mot-de-passe")
+    public ResponseEntity<Map<String, Object>> reinitialiserMotDePasse(@PathVariable String id) {
+        PharmacieService.AccesCompte acces = pharmacieService.reinitialiserMotDePasseCompte(id);
+        return ResponseEntity.ok(Map.of(
+                "identifiant", acces.identifiant(),
+                "motDePasseTemporaire", acces.motDePasseTemporaire(),
+                "compteCree", acces.compteCree()));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePharmacie(@PathVariable String id) {
         pharmacieService.deletePharmacie(id);

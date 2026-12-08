@@ -4,10 +4,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.LocalDateTime;
@@ -37,6 +40,16 @@ public class Pharmacie {
     /** District de rattachement — maille de consolidation (§9). */
     private String districtId;
     private String responsableId;
+    /** Mot de passe remis une seule fois après création, jamais enregistré en base. */
+    @Transient
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private String motDePasseTemporaire;
+    /** Identifiant de connexion du compte pharmacien associé, renseigné pour l'affichage. */
+    @Transient
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private String identifiantConnexion;
     @Builder.Default
     @Column(nullable = false)
     private boolean actif = true;

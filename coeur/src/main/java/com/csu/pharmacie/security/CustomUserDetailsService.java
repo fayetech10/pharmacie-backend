@@ -29,7 +29,7 @@ public class CustomUserDetailsService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String identifiant) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(identifiant)
+        User user = userRepository.findByEmailIgnoreCase(identifiant)
                 .or(() -> userRepository.findByUsernameIgnoreCase(identifiant))
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non trouvé : " + identifiant));
 

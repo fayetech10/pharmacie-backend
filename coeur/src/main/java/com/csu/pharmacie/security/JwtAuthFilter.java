@@ -93,7 +93,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     private boolean motDePasseAChanger(String email) {
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmailIgnoreCase(email)
                 .map(utilisateur -> Boolean.TRUE.equals(utilisateur.getMustChangePassword()))
                 .orElse(false);
     }

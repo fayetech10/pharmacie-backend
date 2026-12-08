@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface PharmacieRepository extends JpaRepository<Pharmacie, String> {
     List<Pharmacie> findByRegionId(String regionId);
     Optional<Pharmacie> findByCode(String code);
+    Optional<Pharmacie> findByCodeIgnoreCase(String code);
 }

@@ -37,16 +37,19 @@ public class AuthService {
 
     @org.springframework.transaction.annotation.Transactional
     public LoginResponse login(LoginRequest request) {
+        String identifiant = request.getEmail() == null ? "" : request.getEmail().trim();
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(identifiant, request.getPassword())
         );
 
         // Le champ « email » de la requête peut porter l'email OU le username attribué à l'import.
-        User user = userRepository.findByEmail(request.getEmail())
-                .or(() -> userRepository.findByUsernameIgnoreCase(request.getEmail()))
+        // La recherche doit appliquer les mêmes règles que CustomUserDetailsService, qui a
+        // déjà authentifié l'identifiant sans tenir compte de la casse.
+        User user = userRepository.findByEmailIgnoreCase(identifiant)
+                .or(() -> userRepository.findByUsernameIgnoreCase(identifiant))
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé"));
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
+        UserDetails userDetails = userDetailsService.loadUserByUsername(identifiant);
         String token = jwtUtil.generateToken(userDetails);
 
         String structType = null;
