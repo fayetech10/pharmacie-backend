@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -27,7 +28,7 @@ public class UserService {
 
     private User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé"));
     }
 
@@ -98,9 +99,11 @@ public class UserService {
 
         // Email FACULTATIF : les comptes se connectent avec un identifiant simple généré
         // ci-dessous. S'il est fourni, il doit rester unique.
-        String email = request.getEmail() == null ? null : request.getEmail().trim();
-        if (email != null && !email.isBlank() && userRepository.findByEmail(email).isPresent()) {
-            throw new ConflictException("Email déjà utilisé");
+        String email = request.getEmail() == null || request.getEmail().isBlank()
+                ? null : request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (email != null && (userRepository.findByEmailIgnoreCase(email).isPresent()
+                || userRepository.existsByUsernameIgnoreCase(email))) {
+            throw new ConflictException("Email déjà utilisé comme email ou identifiant");
         }
 
         // Mot de passe FACULTATIF : à défaut, le mot de passe par défaut (password123), renvoyé
@@ -158,11 +161,11 @@ public class UserService {
         if (!initialesRegion.isBlank()) {
             base = "service_regional_" + initialesRegion;
         } else if (!prenom.isBlank() && !nom.isBlank()) {
-            base = (prenom + "." + nom).toLowerCase();
+            base = (prenom + "." + nom).toLowerCase(Locale.ROOT);
         } else if (request.getEmail() != null && request.getEmail().contains("@")) {
-            base = normaliser(request.getEmail().substring(0, request.getEmail().indexOf('@'))).toLowerCase();
+            base = normaliser(request.getEmail().substring(0, request.getEmail().indexOf('@'))).toLowerCase(Locale.ROOT);
         } else if (request.getRole() != null) {
-            base = request.getRole().name().toLowerCase();
+            base = request.getRole().name().toLowerCase(Locale.ROOT);
         } else {
             base = "compte";
         }
@@ -172,7 +175,7 @@ public class UserService {
         String candidat = base;
         int suffixe = 1;
         while (userRepository.existsByUsernameIgnoreCase(candidat)
-                || userRepository.findByEmail(candidat).isPresent()) {
+                || userRepository.findByEmailIgnoreCase(candidat).isPresent()) {
             candidat = base + suffixe++;
         }
         return candidat;
