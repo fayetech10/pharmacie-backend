@@ -4,9 +4,11 @@ import com.csu.pharmacie.dto.FactureStatutDto;
 import com.csu.pharmacie.entity.Facture;
 import com.csu.pharmacie.entity.StatutFacture;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +16,9 @@ import java.util.stream.Stream;
 
 @Repository
 public interface FactureRepository extends JpaRepository<Facture, String> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM Facture f WHERE f.id = :id")
+    Optional<Facture> findByIdForUpdate(@Param("id") String id);
     long countByControleurIdAndStatutNot(String controleurId, StatutFacture statut);
     long countByControleurIdAndStatutIn(String controleurId, java.util.Collection<StatutFacture> statuts);
     List<Facture> findByControleurId(String controleurId);

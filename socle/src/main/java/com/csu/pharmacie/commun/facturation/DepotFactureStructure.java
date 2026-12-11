@@ -4,8 +4,10 @@ import com.csu.pharmacie.entity.FactureStructure;
 import com.csu.pharmacie.entity.Regime;
 import com.csu.pharmacie.entity.StatutFacture;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
 
 import java.util.Collection;
 import java.util.List;
@@ -19,6 +21,9 @@ import java.util.Optional;
  * {@code structureRattachementId} (les postes qu'un centre polarise), jamais par la base.</p>
  */
 public interface DepotFactureStructure extends JpaRepository<FactureStructure, String> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM FactureStructure f WHERE f.id = :id")
+    Optional<FactureStructure> findByIdForUpdate(@Param("id") String id);
 
     Optional<FactureStructure> findByNumero(String numero);
 

@@ -61,6 +61,10 @@ public class Facture {
     private String controleurId;
     private String controleurNom;
     private LocalDateTime dateAssignation;
+    /** Traçabilité de la réception de la version papier par le contrôleur. */
+    private String receptionPhysiqueParId;
+    private String receptionPhysiqueParNom;
+    private LocalDateTime receptionPhysiqueLe;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String createdBy;

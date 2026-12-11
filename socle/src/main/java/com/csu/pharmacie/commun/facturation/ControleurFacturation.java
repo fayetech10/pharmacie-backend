@@ -67,6 +67,12 @@ public abstract class ControleurFacturation {
         return service().parId(id);
     }
 
+    /** Confirme la réception papier d'une facture déjà enregistrée. */
+    @PostMapping("/{id}/reception-physique")
+    public FactureStructure marquerReceptionPhysique(@PathVariable String id) {
+        return service().marquerReceptionPhysique(id);
+    }
+
     // ────────────────────────────── saisie ──────────────────────────────
 
     /**

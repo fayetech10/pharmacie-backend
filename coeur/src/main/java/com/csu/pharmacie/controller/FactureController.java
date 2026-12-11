@@ -48,6 +48,11 @@ public class FactureController {
         return ResponseEntity.ok(factureService.getFactureById(id));
     }
 
+    @PostMapping("/{id}/reception-physique")
+    public ResponseEntity<Facture> marquerReceptionPhysique(@PathVariable String id) {
+        return ResponseEntity.ok(factureService.marquerReceptionPhysique(id));
+    }
+
     @GetMapping("/current")
     public ResponseEntity<Facture> getCurrent() {
         Facture f = factureService.getCurrentFacture();

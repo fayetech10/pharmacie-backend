@@ -3,15 +3,20 @@ package com.csu.pharmacie.repository;
 import com.csu.pharmacie.entity.FactureStructure;
 import com.csu.pharmacie.entity.Regime;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface FactureStructureRepository extends JpaRepository<FactureStructure, String> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM FactureStructure f WHERE f.id = :id")
+    Optional<FactureStructure> findByIdForUpdate(@Param("id") String id);
     long countByControleurIdAndStatutNot(String controleurId, com.csu.pharmacie.entity.StatutFacture statut);
     long countByControleurIdAndStatutIn(String controleurId, java.util.Collection<com.csu.pharmacie.entity.StatutFacture> statuts);
     List<FactureStructure> findByControleurId(String controleurId);

@@ -155,6 +155,11 @@ public class FactureStructureController {
         return ResponseEntity.ok(factureService.getAllForCurrentUser(mois, annee, regime));
     }
 
+    @PostMapping("/{id}/reception-physique")
+    public ResponseEntity<FactureStructure> marquerReceptionPhysique(@PathVariable String id) {
+        return ResponseEntity.ok(factureService.marquerReceptionPhysique(id));
+    }
+
     /**
      * Identifiants + statuts des factures structure visibles : alimente les badges de
      * notification sans transférer (ni désérialiser) les lignes de facture.

@@ -395,6 +395,27 @@ public class ServiceFacturation {
         return facture;
     }
 
+    /** Enregistre une réception papier sur la facture existante, sans création de doublon. */
+    @Transactional
+    public FactureStructure marquerReceptionPhysique(String id) {
+        UtilisateurAuthentifie utilisateur = ContexteUtilisateur.exigerRole(Role.CONTROLEUR);
+        FactureStructure facture = depot.findByIdForUpdate(id)
+                .orElseThrow(() -> ExceptionMetier.introuvable("Facture introuvable : " + id));
+        verifierAssignationControleur(facture, utilisateur);
+        if (facture.getReceptionPhysiqueLe() != null) {
+            throw ExceptionMetier.conflit("La facture physique a déjà été réceptionnée");
+        }
+        LocalDateTime maintenant = LocalDateTime.now();
+        facture.setReceptionPhysiqueParId(utilisateur.getId());
+        facture.setReceptionPhysiqueParNom(utilisateur.nomComplet());
+        facture.setReceptionPhysiqueLe(maintenant);
+        facture.setUpdatedAt(maintenant);
+        facture.tracer(evenement(facture.getStatut(), utilisateur,
+                "Réception physique confirmée — facture " + facture.getNumero()
+                        + " de la structure " + facture.getStructureNom()));
+        return depot.save(facture);
+    }
+
     protected void verifierLecture(FactureStructure facture) {
         UtilisateurAuthentifie utilisateur = ContexteUtilisateur.courant();
         // Le district — compte district ou centre siège du district — lit les factures de SON

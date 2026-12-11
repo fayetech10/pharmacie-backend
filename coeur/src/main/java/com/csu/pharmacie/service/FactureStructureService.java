@@ -218,6 +218,33 @@ public class FactureStructureService {
     }
 
     @Transactional
+    public FactureStructure marquerReceptionPhysique(String id) {
+        User user = getCurrentUser();
+        if (user.getRole() != Role.CONTROLEUR) {
+            throw new ForbiddenException("Seul un contrôleur peut confirmer la réception physique");
+        }
+        FactureStructure facture = factureRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Facture non trouvée"));
+        if (!java.util.Objects.equals(facture.getControleurId(), user.getId())) {
+            throw new ForbiddenException("Cette facture ne vous est pas assignée");
+        }
+        if (facture.getReceptionPhysiqueLe() != null) {
+            throw new ConflictException("La facture physique a déjà été réceptionnée");
+        }
+        LocalDateTime maintenant = LocalDateTime.now();
+        String nom = ((user.getPrenom() == null ? "" : user.getPrenom()) + " "
+                + (user.getNom() == null ? "" : user.getNom())).trim();
+        facture.setReceptionPhysiqueParId(user.getId());
+        facture.setReceptionPhysiqueParNom(nom);
+        facture.setReceptionPhysiqueLe(maintenant);
+        facture.setUpdatedAt(maintenant);
+        ajouterHistorique(facture, user, facture.getStatut(),
+                "Réception physique confirmée — facture " + facture.getNumero()
+                        + " de la structure " + facture.getStructureNom());
+        return factureRepository.save(facture);
+    }
+
+    @Transactional
     public FactureStructure creer(FactureStructureRequest request) {
         User user = getCurrentUser();
         if (!agentDeStructure(user)) {

@@ -131,6 +131,10 @@ public class FactureStructure {
     private String controleurId;
     private String controleurNom;
     private LocalDateTime dateAssignation;
+    /** Traçabilité de la réception de la version papier par le contrôleur. */
+    private String receptionPhysiqueParId;
+    private String receptionPhysiqueParNom;
+    private LocalDateTime receptionPhysiqueLe;
 
     /**
      * Rapport du dernier import de fin de mois (centres et EPS), réaffichable. Hors du JSON de

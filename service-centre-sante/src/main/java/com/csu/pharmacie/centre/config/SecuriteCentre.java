@@ -33,6 +33,10 @@ public class SecuriteCentre {
                                 .toArray(AntPathRequestMatcher[]::new))
                         .permitAll()
 
+                        // Réception physique : action unique réservée au contrôleur assigné.
+                        .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/reception-physique"))
+                        .hasRole("CONTROLEUR")
+
                         // Étape service régional : validation / rejet d'une facture transmise.
                         .requestMatchers(antMatcher(HttpMethod.POST, "/api/factures-structure/*/valider"),
                                 antMatcher(HttpMethod.POST, "/api/factures-structure/*/rejeter"))
