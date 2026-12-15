@@ -847,6 +847,43 @@ public class FactureStructureService {
         return factureRepository.save(facture);
     }
 
+    /** Réaffecte explicitement une facture à un contrôleur actif de sa région. */
+    @Transactional
+    public FactureStructure reassignerControleur(String id, String controleurId) {
+        User user = getCurrentUser();
+        if (user.getRole() != Role.SERVICE_REGIONAL && user.getRole() != Role.ADMIN) {
+            throw new ForbiddenException("Seul le service régional peut réassigner une facture");
+        }
+        if (controleurId == null || controleurId.isBlank()) {
+            throw new BusinessException("Le nouveau contrôleur est obligatoire");
+        }
+        FactureStructure facture = factureRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Facture non trouvée"));
+        if (user.getRole() == Role.SERVICE_REGIONAL
+                && !java.util.Objects.equals(facture.getRegionId(), user.getRegionId())) {
+            throw new ForbiddenException("Cette facture n'appartient pas à votre région");
+        }
+        User controleur = userRepository.findById(controleurId)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrôleur non trouvé"));
+        if (controleur.getRole() != Role.CONTROLEUR || !controleur.isActif()
+                || facture.getRegionId() == null
+                || !java.util.Objects.equals(controleur.getRegionId(), facture.getRegionId())) {
+            throw new BusinessException("Le contrôleur doit être actif et rattaché à la région de la facture");
+        }
+        String ancien = facture.getControleurNom() == null || facture.getControleurNom().isBlank()
+                ? "Non assigné" : facture.getControleurNom();
+        String nouveau = ((controleur.getPrenom() == null ? "" : controleur.getPrenom()) + " "
+                + (controleur.getNom() == null ? "" : controleur.getNom())).trim();
+        LocalDateTime maintenant = LocalDateTime.now();
+        facture.setControleurId(controleur.getId());
+        facture.setControleurNom(nouveau);
+        facture.setDateAssignation(maintenant);
+        facture.setUpdatedAt(maintenant);
+        ajouterHistorique(facture, user, facture.getStatut(),
+                "Réassignation du contrôleur « " + ancien + " » vers « " + nouveau + " »");
+        return factureRepository.save(facture);
+    }
+
     /** Service Régional ou Contrôleur : ENVOYEE -> REJETEE_SR (motif obligatoire, renvoyée à la structure). */
     @Transactional
     public FactureStructure rejeter(String id, String motif) {

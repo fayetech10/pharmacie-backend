@@ -121,6 +121,12 @@ public class FactureController {
         return ResponseEntity.ok(factureService.assignerAutomatiquement(id));
     }
 
+    @PostMapping("/{id}/reassigner-controleur")
+    public ResponseEntity<Facture> reassignerControleur(@PathVariable String id,
+            @RequestBody java.util.Map<String, String> request) {
+        return ResponseEntity.ok(factureService.reassignerControleur(id, request.get("controleurId")));
+    }
+
     @PostMapping("/{id}/payer")
     public ResponseEntity<Facture> payerFacture(@PathVariable String id) {
         return ResponseEntity.ok(factureService.payerFacture(id));

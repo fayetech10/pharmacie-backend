@@ -257,6 +257,12 @@ public class FactureStructureController {
         return ResponseEntity.ok(factureService.assignerAutomatiquement(id));
     }
 
+    @PostMapping("/{id}/reassigner-controleur")
+    public ResponseEntity<FactureStructure> reassignerControleur(@PathVariable String id,
+            @RequestBody java.util.Map<String, String> request) {
+        return ResponseEntity.ok(factureService.reassignerControleur(id, request.get("controleurId")));
+    }
+
     @PostMapping("/{id}/rejeter")
     public ResponseEntity<FactureStructure> rejeter(@PathVariable String id, @RequestBody ValidationRequest request) {
         return ResponseEntity.ok(factureService.rejeter(id, request != null ? request.getCommentaire() : null));
