@@ -7,7 +7,6 @@ import com.csu.pharmacie.entity.LigneFactureStructure;
 import com.csu.pharmacie.entity.Regime;
 import com.csu.pharmacie.entity.TypeStructure;
 import com.csu.pharmacie.utils.ColonnesFactureStructure;
-import com.csu.pharmacie.utils.ColonnesFactureStructure.Colonne;
 import com.csu.pharmacie.utils.NombreEnLettres;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
@@ -391,7 +390,7 @@ public class GenerateurExcel {
                 ligne += 3; // aération entre deux factures
             }
             ligne = blocFacture(feuille, styles, entete, lot, facture, ligne);
-            largeur = Math.max(largeur, ColonnesFactureStructure.pourRegime(facture.getRegime()).size());
+            largeur = 9; // mêmes neuf colonnes que la facture récapitulative PDF.
         }
 
         if (lot.factures().size() > 1) {
@@ -409,19 +408,16 @@ public class GenerateurExcel {
     }
 
     /**
-     * Facture d'une structure, au format de la facture qu'elle exporte elle-même (cœur,
-     * {@code FactureStructureExportService}) : mêmes colonnes par régime, même encadré
-     * « montant à régler », même phrase d'arrêt en lettres.
+     * Facture récapitulative d'une structure : même détail et même répartition des parts que
+     * le PDF transmis par le poste (une ligne par prestation, dont les parts bénéficiaire et CSU).
      *
      * @return la première ligne libre après la facture
      */
     private int blocFacture(Sheet feuille, Styles styles, EnteteDocument entete, Lot lot,
                             FactureStructure facture, int r) {
         Regime regime = facture.getRegime();
-        List<Colonne> colonnes = ColonnesFactureStructure.pourRegime(regime);
-        List<LigneFactureStructure> lignes = facture.getLignes() == null ? List.of() : facture.getLignes();
-        int nbCol = colonnes.size();
-        int dernierCol = Math.max(1, nbCol - 1);
+        List<LigneFactureStructure> lignes = ColonnesFactureStructure.recentesEnTete(facture.getLignes());
+        int dernierCol = 8;
         int colClient = Math.max(7, dernierCol);
 
         // ── 1. En-tête de la structure ──
@@ -454,60 +450,42 @@ public class GenerateurExcel {
         fusion(feuille, r++, 0, dernierCol, ColonnesFactureStructure.titreLong(regime), styles.sousTitre);
         r++;
 
-        // ── 5. Tableau nominatif ──
+        // ── 5. Détail nominatif : aligné sur GenerateurPdf.factureRecapitulative ──
+        String[] entetes = {"N°", "Bénéficiaire", "Matricule", "Prestation", "Qté",
+                "Prix unit.", "Montant", "Part bénéf.", "Part SEN-CSU"};
         Row ligneEntete = ligne(feuille, r++);
         ligneEntete.setHeightInPoints(32);
-        for (int i = 0; i < nbCol; i++) {
-            cellule(ligneEntete, i, colonnes.get(i).entete(), styles.enteteFacture);
+        for (int i = 0; i < entetes.length; i++) {
+            cellule(ligneEntete, i, entetes[i], styles.enteteFacture);
         }
 
-        double[] totaux = new double[nbCol];
-        for (List<LigneFactureStructure> visite : ColonnesFactureStructure.groupesPourRegime(regime, lignes)) {
-            // Une ligne par prestation (cellules séparées) ; l'identité du patient est fusionnée
-            // verticalement sur tout le bloc de la visite, sans la dupliquer.
-            ColonnesFactureStructure.CelluleFusion[][] grille =
-                    ColonnesFactureStructure.grilleVisite(visite, colonnes);
-            int premiereLigne = r;
-            for (int rr = 0; rr < grille.length; rr++) {
-                Row row = ligne(feuille, r++);
-                for (int i = 0; i < nbCol; i++) {
-                    ColonnesFactureStructure.CelluleFusion cf = grille[rr][i];
-                    if (cf == null) {
-                        cellule(row, i, "", styles.texteFacture); // couverte par la fusion verticale.
-                        continue;
-                    }
-                    Object valeur = cf.valeur();
-                    if (valeur instanceof Number nombre) {
-                        cellule(row, i, nombre.doubleValue(), styles.nombreFacture);
-                    } else {
-                        cellule(row, i, valeur == null ? "" : valeur.toString(), styles.texteFacture);
-                    }
-                    if (cf.rowspan() > 1) {
-                        feuille.addMergedRegion(new CellRangeAddress(
-                                premiereLigne + rr, premiereLigne + rr + cf.rowspan() - 1, i, i));
-                    }
-                }
-            }
-            for (int i = 0; i < nbCol; i++) {
-                if (colonnes.get(i).total()) {
-                    totaux[i] += ColonnesFactureStructure.sommeVisite(colonnes.get(i), visite);
-                }
-            }
-        }
-        if (colonnes.stream().anyMatch(Colonne::total)) {
+        int numero = 1;
+        for (LigneFactureStructure prestation : lignes) {
             Row row = ligne(feuille, r++);
-            for (int i = 0; i < nbCol; i++) {
-                if (colonnes.get(i).total()) {
-                    cellule(row, i, totaux[i], styles.totalFacture);
-                } else {
-                    cellule(row, i, i == 0 ? "TOTAUX" : "", styles.enteteFacture);
-                }
-            }
+            cellule(row, 0, String.valueOf(numero++), styles.texteFacture);
+            cellule(row, 1, prestation.nomComplet(), styles.texteFacture);
+            cellule(row, 2, Documents.ouVide(prestation.getPatientMatricule()), styles.texteFacture);
+            cellule(row, 3, Documents.ouVide(prestation.getDesignation()), styles.texteFacture);
+            cellule(row, 4, prestation.getQuantite(), styles.nombreFacture);
+            cellule(row, 5, prestation.getPrixUnitaire(), styles.nombreFacture);
+            cellule(row, 6, prestation.getMontant(), styles.nombreFacture);
+            cellule(row, 7, prestation.getMontantBeneficiaire(), styles.nombreFacture);
+            cellule(row, 8, prestation.getMontantSencsu(), styles.nombreFacture);
+        }
+
+        Row rowTotaux = ligne(feuille, r++);
+        fusion(feuille, rowTotaux.getRowNum(), 0, 5, "TOTAL GÉNÉRAL", styles.enteteFacture);
+        cellule(rowTotaux, 6, facture.getMontantTotal(), styles.totalFacture);
+        cellule(rowTotaux, 7, facture.getMontantTotalBeneficiaire(), styles.totalFacture);
+        cellule(rowTotaux, 8, facture.getMontantTotalSencsu(), styles.totalFacture);
+
+        if (lignes.isEmpty()) {
+            fusion(feuille, r++, 0, dernierCol, "Aucune prestation facturée sur la période.", styles.texteFacture);
         }
 
         // ── 6. Récapitulatif et montant à régler ──
         r++;
-        int colEncadre = Math.max(nbCol - 3, 0);
+        int colEncadre = 6; // trois colonnes récapitulatives à droite, comme sur le PDF.
         recapitulatif(feuille, styles, r++, colEncadre, dernierCol, "Montant total", facture.getMontantTotal());
         recapitulatif(feuille, styles, r++, colEncadre, dernierCol, "Part bénéficiaire",
                 facture.getMontantTotalBeneficiaire());
