@@ -72,6 +72,13 @@ public class ExportService {
         return lignes;
     }
 
+    /** Part SEN-CSU d'une facture pharmacie : 50 % de chaque ligne, comme le PDF. */
+    private static double partSencsu(Facture facture) {
+        return lignesRecentesEnTete(facture).stream()
+                .mapToDouble(ligne -> ligne.getQuantite() * ligne.getPrixUnitaire() * 0.5)
+                .sum();
+    }
+
     public byte[] exportExcel(List<Facture> factures) {
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Factures");
@@ -95,7 +102,7 @@ public class ExportService {
                 row.createCell(3).setCellValue(facture.getMois());
                 row.createCell(4).setCellValue(facture.getAnnee());
                 row.createCell(5).setCellValue(facture.getMontantTotal());
-                row.createCell(6).setCellValue(facture.getMontantTotalSencsu());
+                row.createCell(6).setCellValue(partSencsu(facture));
                 row.createCell(7).setCellValue(facture.getStatut().name());
             }
 
@@ -578,7 +585,7 @@ public class ExportService {
 
             for (Facture facture : plusRecentsDAbord(factures, FACTURES_CHRONO)) {
                 document.add(new Paragraph("Facture ID: " + facture.getId() + " - Pharmacie: " + facture.getPharmacieNom()
-                        + " - Montant: " + facture.getMontantTotal() + " - Part SEN-CSU: " + facture.getMontantTotalSencsu()
+                        + " - Montant: " + facture.getMontantTotal() + " - Part SEN-CSU: " + partSencsu(facture)
                         + " - Statut: " + facture.getStatut()));
             }
 
