@@ -83,7 +83,8 @@ public class ExportService {
             headerRow.createCell(3).setCellValue("Mois");
             headerRow.createCell(4).setCellValue("Année");
             headerRow.createCell(5).setCellValue("Montant Total");
-            headerRow.createCell(6).setCellValue("Statut");
+            headerRow.createCell(6).setCellValue("Part SEN-CSU");
+            headerRow.createCell(7).setCellValue("Statut");
 
             int rowIdx = 1;
             for (Facture facture : plusRecentsDAbord(factures, FACTURES_CHRONO)) {
@@ -94,7 +95,8 @@ public class ExportService {
                 row.createCell(3).setCellValue(facture.getMois());
                 row.createCell(4).setCellValue(facture.getAnnee());
                 row.createCell(5).setCellValue(facture.getMontantTotal());
-                row.createCell(6).setCellValue(facture.getStatut().name());
+                row.createCell(6).setCellValue(facture.getMontantTotalSencsu());
+                row.createCell(7).setCellValue(facture.getStatut().name());
             }
 
             workbook.write(out);
@@ -575,7 +577,9 @@ public class ExportService {
             document.add(new Paragraph(" "));
 
             for (Facture facture : plusRecentsDAbord(factures, FACTURES_CHRONO)) {
-                document.add(new Paragraph("Facture ID: " + facture.getId() + " - Pharmacie: " + facture.getPharmacieNom() + " - Montant: " + facture.getMontantTotal() + " - Statut: " + facture.getStatut()));
+                document.add(new Paragraph("Facture ID: " + facture.getId() + " - Pharmacie: " + facture.getPharmacieNom()
+                        + " - Montant: " + facture.getMontantTotal() + " - Part SEN-CSU: " + facture.getMontantTotalSencsu()
+                        + " - Statut: " + facture.getStatut()));
             }
 
             document.close();

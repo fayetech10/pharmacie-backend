@@ -315,6 +315,7 @@ public final class ColonnesFactureStructure {
         c.add(Colonne.liste("P.U", LigneFactureStructure::getPrixUnitaire));
         // Montant de chaque prestation à la ligne, aligné sur sa prestation et son P.U (et totalisé en bas).
         c.add(new Colonne("Montant Total", LigneFactureStructure::getMontant, true, Agregat.LISTE));
+        c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true, Agregat.LISTE));
         return c;
     }
 
@@ -335,6 +336,7 @@ public final class ColonnesFactureStructure {
         // Le forfait ne porte que sur une prestation de la visite (les autres sont à 0).
         c.add(new Colonne("Forfait", LigneFactureStructure::getPrixUnitaire, false, Agregat.MAX));
         c.add(new Colonne("Montant Total", LigneFactureStructure::getMontant, true));
+        c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
 
@@ -352,6 +354,7 @@ public final class ColonnesFactureStructure {
         c.add(new Colonne("N° Registre Bloc opératoire", LigneFactureStructure::getNumeroRegistreBloc));
         c.add(new Colonne("Date et Heure Intervention", LigneFactureStructure::getDateHeureIntervention));
         c.add(new Colonne("Durée Hospitalisation (jours)", LigneFactureStructure::getDureeHospitalisationJours));
+        c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
 
@@ -363,6 +366,7 @@ public final class ColonnesFactureStructure {
         c.add(Colonne.liste("Nbre de Poches", LigneFactureStructure::getQuantite));
         c.add(Colonne.liste("Prix Unitaire", LigneFactureStructure::getPrixUnitaire));
         c.add(new Colonne("Prix Total", LigneFactureStructure::getMontant, true));
+        c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
 
@@ -373,6 +377,7 @@ public final class ColonnesFactureStructure {
         c.add(Colonne.liste("Nbre de Séances", LigneFactureStructure::getQuantite));
         c.add(Colonne.liste("Prix Unitaire", LigneFactureStructure::getPrixUnitaire));
         c.add(new Colonne("Prix Total", LigneFactureStructure::getMontant, true));
+        c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
 
