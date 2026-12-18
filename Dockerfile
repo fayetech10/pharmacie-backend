@@ -1,17 +1,17 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Image unique pour les 7 applications du backend (coeur, passerelle, 5 services).
+# Image unique pour les applications du backend (coeur, passerelle et services).
 #
 # Le module a embarquer est choisi au build :
 #     docker build --build-arg MODULE=service-identite -t sencsu/identite backend/
 #
 # L'etape « builder » ne depend PAS de MODULE : elle compile le reacteur complet
-# une seule fois et les sept images se partagent la meme couche de compilation.
+# une seule fois et les images se partagent la meme couche de compilation.
 # Seule l'etape finale, minuscule, differe d'une image a l'autre.
 # ─────────────────────────────────────────────────────────────────────────────
 FROM maven:3.9.5-eclipse-temurin-17-alpine AS builder
 WORKDIR /build
 
-# L'agregateur declare 9 modules : Maven construit le reacteur en lisant CHAQUE
+# L'agregateur declare 10 modules : Maven construit le reacteur en lisant CHAQUE
 # repertoire declare. En omettre un seul fait echouer le build des la validation
 # (« Child module ... does not exist »), meme avec -pl : ils sont donc tous copies.
 COPY pom.xml .
@@ -24,6 +24,7 @@ COPY service-referentiel  service-referentiel
 COPY service-pharmacie    service-pharmacie
 COPY service-poste-sante  service-poste-sante
 COPY service-centre-sante service-centre-sante
+COPY service-cartes      service-cartes
 
 # Le cache BuildKit garde le depot Maven hors de l'image : les dependances ne sont
 # telechargees qu'une fois, et un simple changement de source ne les retelecharge pas.
@@ -37,7 +38,11 @@ ARG PORT=8080
 WORKDIR /app
 
 # Utilisateur non privilegie : un service web ne s'execute pas en root.
-RUN addgroup -S csu && adduser -S -G csu csu
+# Creer le dossier de stockage de service-cartes avec le bon proprietaire avant
+# USER csu, afin qu'un volume Docker neuf (cartes-fichiers) soit inscriptible.
+RUN addgroup -S csu && adduser -S -G csu csu \
+    && mkdir -p /var/lib/sencsu/cartes/fichiers \
+    && chown -R csu:csu /var/lib/sencsu
 COPY --from=builder --chown=csu:csu /build/${MODULE}/target/*.jar app.jar
 USER csu
 

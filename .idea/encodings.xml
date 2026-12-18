@@ -4,11 +4,13 @@
     <file url="file://$PROJECT_DIR$/api-gateway/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/coeur/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/commun/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/service-cartes/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/service-centre-sante/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/service-identite/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/service-pharmacie/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/service-poste-sante/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/service-referentiel/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/service-suivi-csu/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/socle/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />

@@ -41,6 +41,7 @@ $services = @(
     @{ Nom = "pharmacie";    Module = "service-pharmacie";    Port = 8083 },
     @{ Nom = "poste-sante";  Module = "service-poste-sante";  Port = 8084 },
     @{ Nom = "centre-sante"; Module = "service-centre-sante"; Port = 8085 },
+    @{ Nom = "cartes";       Module = "service-cartes";       Port = 8087 },
     @{ Nom = "coeur";        Module = "coeur";                Port = 8090; Artefact = "pharmacie" },
     @{ Nom = "gateway";      Module = "api-gateway";          Port = 8080 }
 )

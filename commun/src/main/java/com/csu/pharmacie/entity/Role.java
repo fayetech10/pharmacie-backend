@@ -27,6 +27,11 @@ public enum Role {
     CENTRE_SANTE,
     /** Contrôleur SR — contrôle les factures qui lui sont assignées. */
     CONTROLEUR,
+    /** Rôles du suivi des cartes. */
+    CARTES_SUPERVISEUR,
+    CARTES_DISTRIBUTION,
+    CARTES_AGENT,
+    CARTES_TSI,
     /** Rôle générique historique — résolu à la connexion via {@link #effectif}. */
     STRUCTURE_SANITAIRE;
 
@@ -44,6 +49,11 @@ public enum Role {
     /** Rôles autorisés à facturer depuis un point de soins (poste, centre, hôpital). */
     public boolean estStructureSanitaire() {
         return this == POSTE_SANTE || this == CENTRE_SANTE || this == STRUCTURE_SANITAIRE;
+    }
+
+    public boolean estSuiviCartes() {
+        return this == CARTES_SUPERVISEUR || this == CARTES_DISTRIBUTION
+                || this == CARTES_AGENT || this == CARTES_TSI;
     }
 
     /** Rôles de supervision : lecture élargie, aucune saisie de facture. */

@@ -24,6 +24,22 @@ spring:
       # joignables que de service à service, à l'intérieur du réseau applicatif.
       # ─────────────────────────────────────────────────────────────────────────
       routes:
+        - id: cartes
+          uri: ${SERVICES_CARTES_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/suivi-cartes/**
+        - id: cartes-connexion
+          uri: ${SERVICES_IDENTITE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+        # Les comptes du suivi des cartes restent limités à ce service.
+        - id: cartes-cloisonnement
+          uri: ${SERVICES_CARTES_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/**
+            - name: Role
+              args:
+                roles: CARTES_SUPERVISEUR,CARTES_DISTRIBUTION,CARTES_AGENT,CARTES_TSI
         # ---- Structures : les chemins PAS ENCORE PORTÉS dans l'identité, servis par le cœur ----
         # DOIT précéder la route « identite », qui réclame tout /api/structures-sanitaires/**.
         # Sans elle, l'export et le modèle Excel étaient pris pour un identifiant par le
@@ -130,6 +146,7 @@ services:
   pharmacie-url: ${SERVICES_PHARMACIE_URL:http://localhost:8083}
   poste-sante-url: ${SERVICES_POSTE_SANTE_URL:http://localhost:8084}
   centre-sante-url: ${SERVICES_CENTRE_SANTE_URL:http://localhost:8085}
+  cartes-url: ${SERVICES_CARTES_URL:http://localhost:8087}
   # 8090 et non 8080 : le cœur écoute 8080 par défaut, place déjà prise par la
   # passerelle. Hors Docker, le lancer avec SERVER_PORT=8090 (cf. demarrer.ps1).
   coeur-url: ${SERVICES_COEUR_URL:http://localhost:8090}

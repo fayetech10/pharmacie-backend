@@ -10,6 +10,7 @@ backend/
 ├── socle/                  socle des microservices : sécurité JWT, clients, règles, PDF/Excel
 ├── coeur/                  l'application historique, inchangée et toujours déployable
 ├── api-gateway/            passerelle (port 8080)
+├── service-cartes/         cartes, réclamations, enrôlements (port 8087, API React)
 ├── service-identite/       8081   auth, régions, districts, structures
 ├── service-referentiel/    8082   Service → Prestation → Prix, tarifs Hors CSU
 ├── service-pharmacie/      8083   officines, stock, caisse
@@ -66,6 +67,11 @@ démarrage de l'une d'elles, au hasard, sur `null was passed as an object name` 
 Hibernate introspecte un schéma qu'une autre instance est en train de modifier. Les deux
 modes de lancement appliquent la règle et attendent que l'identité soit prête avant de
 lancer les autres.
+
+`service-cartes` utilise les comptes de l’identité et les tables `cartes_*` de la base
+partagée. Il expose `/api/suivi-cartes/**` au frontend React. Les pièces jointes sont
+stockées dans le volume privé `cartes-fichiers`. L’ancien schéma `suivi_csu` et son
+volume éventuel doivent être conservés jusqu’à vérification des données historiques.
 
 Corollaire pour le développement : **une entité modifiée n'est prise en compte qu'au
 redémarrage de `service-identite`**. C'est l'inconvénient assumé du propriétaire unique —

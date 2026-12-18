@@ -48,6 +48,7 @@
     <module>service-pharmacie</module>
     <module>service-poste-sante</module>
     <module>service-centre-sante</module>
+    <module>service-cartes</module>
   </modules>
 
   <dependencyManagement>

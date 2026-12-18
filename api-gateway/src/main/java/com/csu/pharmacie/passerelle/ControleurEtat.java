@@ -38,6 +38,8 @@ public class ControleurEtat {
     private String posteSante;
     @Value("${services.centre-sante-url:http://localhost:8085}")
     private String centreSante;
+    @Value("${services.cartes-url:http://localhost:8087}")
+    private String cartes;
     @Value("${services.coeur-url:http://localhost:8090}")
     private String coeur;
 
@@ -49,6 +51,7 @@ public class ControleurEtat {
         cibles.put("pharmacie", pharmacie);
         cibles.put("poste-sante", posteSante);
         cibles.put("centre-sante", centreSante);
+        cibles.put("cartes", cartes);
         cibles.put("coeur", coeur);
 
         return Flux.fromIterable(cibles.entrySet())

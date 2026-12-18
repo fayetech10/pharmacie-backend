@@ -1,0 +1,67 @@
+server:
+  port: ${PORT:${SERVER_PORT:8087}}
+
+spring:
+  application:
+    name: cartes
+  datasource:
+    # Base PARTAGÉE avec les autres services (voir ARCHITECTURE.md) : les comptes sont lus
+    # dans « users », les données du suivi des cartes vivent dans les tables « cartes_* ».
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pharmacie_csu?stringtype=unspecified}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:org.postgresql.Driver}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      # Le schéma n'a qu'un propriétaire, service-identite : il crée aussi les tables
+      # « cartes_* », dont les entités sont dans « commun ». Le lancer en premier.
+      ddl-auto: ${JPA_DDL_AUTO:none}
+    open-in-view: false
+    properties:
+      hibernate.jdbc.batch_size: 500
+      hibernate.order_inserts: true
+      hibernate.order_updates: true
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: ${MAX_FILE_SIZE:60MB}
+      max-request-size: ${MAX_REQUEST_SIZE:120MB}
+
+app:
+  jwt:
+    # DOIT être identique sur tous les services : c'est ce secret partagé qui permet à
+    # chacun de valider localement un jeton émis par service-identite.
+    secret: ${APP_JWT_SECRET:}
+    expiration: ${APP_JWT_EXPIRATION:315360000000}
+  cartes:
+    # Photos et reçus : dossier privé du serveur, jamais servi directement.
+    dossier-fichiers: ${APP_CARTES_DOSSIER_FICHIERS:.fichiers-cartes}
+    # Un jeton plus ancien est refusé par ce service, quelle que soit sa validité générale.
+    duree-session-heures: ${APP_CARTES_SESSION_HEURES:12}
+    mot-de-passe-initial: ${APP_CARTES_MOT_DE_PASSE_INITIAL:passer}
+    # Régions proposées dans les formulaires (voir referentiel-senegal.json).
+    regions-actives: ${APP_CARTES_REGIONS:THIES}
+    relances-cron: ${APP_CARTES_RELANCES_CRON:0 0 2 * * *}
+  carte-csu:
+    # Base nationale des assurés, pour retrouver un adhérent par son code.
+    url: ${APP_CARTE_CSU_URL:https://carte.sencsu.sn}
+
+services:
+  identite-url: ${SERVICES_IDENTITE_URL:http://localhost:8081}
+  referentiel-url: ${SERVICES_REFERENTIEL_URL:http://localhost:8082}
+  pharmacie-url: ${SERVICES_PHARMACIE_URL:http://localhost:8083}
+  poste-sante-url: ${SERVICES_POSTE_SANTE_URL:http://localhost:8084}
+  centre-sante-url: ${SERVICES_CENTRE_SANTE_URL:http://localhost:8085}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8080}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.csu.pharmacie: ${LOG_LEVEL:INFO}

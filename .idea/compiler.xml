@@ -15,8 +15,12 @@
         <module name="socle" />
         <module name="commun" />
         <module name="service-centre-sante" />
+        <module name="service-cartes" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="service-suivi-csu" target="17" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
@@ -24,11 +28,13 @@
       <module name="commun" options="-parameters" />
       <module name="pharmacie" options="" />
       <module name="pharmacie (1)" options="-parameters" />
+      <module name="service-cartes" options="-parameters" />
       <module name="service-centre-sante" options="-parameters" />
       <module name="service-identite" options="-parameters" />
       <module name="service-pharmacie" options="-parameters" />
       <module name="service-poste-sante" options="-parameters" />
       <module name="service-referentiel" options="-parameters" />
+      <module name="service-suivi-csu" options="-parameters" />
       <module name="socle" options="-parameters" />
     </option>
   </component>
