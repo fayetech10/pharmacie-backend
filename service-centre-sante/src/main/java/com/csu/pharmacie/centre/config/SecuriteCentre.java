@@ -68,13 +68,15 @@ public class SecuriteCentre {
                                 antMatcher(HttpMethod.POST, "/api/factures-structure/import"))
                         .hasAnyRole("SERVICE_REGIONAL", "ADMIN")
 
-                        // Contrôle des factures des POSTES DE SANTÉ : réservé au district
-                        // (08/10/2026) — il remplace le centre de rattachement. Le service vérifie
-                        // que le poste est bien dans le district de l'appelant.
+                        // Contrôle des factures des POSTES DE SANTÉ et import 0-5 ans des centres :
+                        // réservés au district (08/10/2026) — y compris centre siège via ROLE_DISTRICT.
+                        // Le service vérifie que le poste/centre est bien dans le district de l'appelant.
                         .requestMatchers(antMatcher(HttpMethod.GET, "/api/factures-structure/postes-rattaches/**"),
                                 antMatcher(HttpMethod.POST, "/api/factures-structure/postes-rattaches/**"),
                                 antMatcher(HttpMethod.POST, "/api/factures-structure/*/valider-poste"),
-                                antMatcher(HttpMethod.POST, "/api/factures-structure/*/rejeter-poste"))
+                                antMatcher(HttpMethod.POST, "/api/factures-structure/*/rejeter-poste"),
+                                antMatcher(HttpMethod.GET, "/api/factures-structure/import-district/**"),
+                                antMatcher(HttpMethod.POST, "/api/factures-structure/import-district"))
                         .hasRole("DISTRICT")
 
                         // Pointage « patient vérifié » pendant le contrôle : district (factures

@@ -170,6 +170,13 @@ class ExportsDistrictTest {
             assertTrue(feuilles.stream().noneMatch(n -> n.equals("Synthèse") || n.equals("Facturation") || n.equals("Par régime")),
                     feuilles.toString());
             assertTrue(feuilles.size() == 2, "une feuille par structure facturée : " + feuilles);
+            wb.forEach(f -> f.forEach(r -> r.forEach(c -> {
+                if (c.getCellType() == org.apache.poi.ss.usermodel.CellType.STRING) {
+                    String texte = c.getStringCellValue();
+                    assertTrue(!texte.equals("Montant") && !texte.equals("Montant total")
+                            && !texte.equals("Part SEN-CSU") && !texte.equals("MONTANT À RÉGLER PAR LA SEN-CSU"), texte);
+                }
+            })));
         }
 
         // PDF : la « Liste + facture » de chaque structure, à la suite (2 pages chacune).

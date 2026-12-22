@@ -87,6 +87,16 @@ class FactureStructureExportServiceTest {
     }
 
     @Test
+    void excelEnfantsSansMontantTotalNiPartSencsu() throws Exception {
+        List<String> cellules = texteDesCellules(service.exportFactureStructureExcel(
+                factureAvecUneLigne(Regime.ZERO_CINQ_ANS, "F")));
+        assertFalse(cellules.contains("Montant Total"));
+        assertFalse(cellules.contains("Part SEN-CSU"));
+        assertFalse(cellules.contains("MONTANT À RÉGLER PAR LA SEN-CSU"));
+        assertTrue(cellules.contains("Forfait"));
+    }
+
+    @Test
     void exportGenereUnClasseurValidePourChaqueRegime() throws Exception {
         for (Regime regime : Regime.values()) {
             byte[] bytes = service.exportFactureStructureExcel(factureAvecUneLigne(regime, "F"));

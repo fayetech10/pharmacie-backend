@@ -393,7 +393,7 @@ public class GenerateurExcel {
             largeur = 9; // mêmes neuf colonnes que la facture récapitulative PDF.
         }
 
-        if (lot.factures().size() > 1) {
+        if (lot.factures().size() > 1 && lot.factures().stream().anyMatch(f -> f.getRegime() != Regime.ZERO_CINQ_ANS)) {
             ligne += 2;
             fusion(feuille, ligne, 0, largeur - 1, "TOTAL DES " + lot.factures().size() + " FACTURES DE LA STRUCTURE — "
                     + "MONTANT À RÉGLER PAR LA SEN-CSU : " + Documents.montantAvecDevise(lot.partSencsu()), styles.encadre);
@@ -417,7 +417,8 @@ public class GenerateurExcel {
                             FactureStructure facture, int r) {
         Regime regime = facture.getRegime();
         List<LigneFactureStructure> lignes = ColonnesFactureStructure.recentesEnTete(facture.getLignes());
-        int dernierCol = 8;
+        boolean enfants = regime == Regime.ZERO_CINQ_ANS;
+        int dernierCol = enfants ? 6 : 8;
         int colClient = Math.max(7, dernierCol);
 
         // ── 1. En-tête de la structure ──
@@ -451,8 +452,9 @@ public class GenerateurExcel {
         r++;
 
         // ── 5. Détail nominatif : aligné sur GenerateurPdf.factureRecapitulative ──
-        String[] entetes = {"N°", "Bénéficiaire", "Matricule", "Prestation", "Qté",
-                "Prix unit.", "Montant", "Part bénéf.", "Part SEN-CSU"};
+        String[] entetes = enfants
+                ? new String[]{"N°", "Bénéficiaire", "Matricule", "Prestation", "Qté", "Prix unit.", "Part bénéf."}
+                : new String[]{"N°", "Bénéficiaire", "Matricule", "Prestation", "Qté", "Prix unit.", "Montant", "Part bénéf.", "Part SEN-CSU"};
         Row ligneEntete = ligne(feuille, r++);
         ligneEntete.setHeightInPoints(32);
         for (int i = 0; i < entetes.length; i++) {
@@ -468,22 +470,31 @@ public class GenerateurExcel {
             cellule(row, 3, Documents.ouVide(prestation.getDesignation()), styles.texteFacture);
             cellule(row, 4, prestation.getQuantite(), styles.nombreFacture);
             cellule(row, 5, prestation.getPrixUnitaire(), styles.nombreFacture);
-            cellule(row, 6, prestation.getMontant(), styles.nombreFacture);
-            cellule(row, 7, prestation.getMontantBeneficiaire(), styles.nombreFacture);
-            cellule(row, 8, prestation.getMontantSencsu(), styles.nombreFacture);
+            if (enfants) {
+                cellule(row, 6, prestation.getMontantBeneficiaire(), styles.nombreFacture);
+            } else {
+                cellule(row, 6, prestation.getMontant(), styles.nombreFacture);
+                cellule(row, 7, prestation.getMontantBeneficiaire(), styles.nombreFacture);
+                cellule(row, 8, prestation.getMontantSencsu(), styles.nombreFacture);
+            }
         }
 
         Row rowTotaux = ligne(feuille, r++);
         fusion(feuille, rowTotaux.getRowNum(), 0, 5, "TOTAL GÉNÉRAL", styles.enteteFacture);
-        cellule(rowTotaux, 6, facture.getMontantTotal(), styles.totalFacture);
-        cellule(rowTotaux, 7, facture.getMontantTotalBeneficiaire(), styles.totalFacture);
-        cellule(rowTotaux, 8, facture.getMontantTotalSencsu(), styles.totalFacture);
+        if (enfants) {
+            cellule(rowTotaux, 6, facture.getMontantTotalBeneficiaire(), styles.totalFacture);
+        } else {
+            cellule(rowTotaux, 6, facture.getMontantTotal(), styles.totalFacture);
+            cellule(rowTotaux, 7, facture.getMontantTotalBeneficiaire(), styles.totalFacture);
+            cellule(rowTotaux, 8, facture.getMontantTotalSencsu(), styles.totalFacture);
+        }
 
         if (lignes.isEmpty()) {
             fusion(feuille, r++, 0, dernierCol, "Aucune prestation facturée sur la période.", styles.texteFacture);
         }
 
         // ── 6. Récapitulatif et montant à régler ──
+        if (!enfants) {
         r++;
         int colEncadre = 6; // trois colonnes récapitulatives à droite, comme sur le PDF.
         recapitulatif(feuille, styles, r++, colEncadre, dernierCol, "Montant total", facture.getMontantTotal());
@@ -497,6 +508,7 @@ public class GenerateurExcel {
         r++;
         fusion(feuille, r++, 0, dernierCol, "Arrêtée la présente facture, pour la part SEN-CSU, à la somme de "
                 + enLettres(facture.getMontantTotalSencsu()) + " francs CFA.", styles.info);
+        }
 
         // ── 8. Signature ──
         r++;

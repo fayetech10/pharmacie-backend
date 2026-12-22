@@ -68,7 +68,8 @@ public class FactureStructureExportService {
     public byte[] exportFactureStructureExcel(FactureStructure facture) {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Regime regime = facture.getRegime();
-            List<Colonne> colonnes = colonnesPourRegime(regime);
+            List<Colonne> colonnes = colonnesPourRegime(regime).stream()
+                    .filter(c -> regime != Regime.ZERO_CINQ_ANS || !c.total()).toList();
             int nbCol = colonnes.size();
             int dernierCol = Math.max(1, nbCol - 1);
 
@@ -344,6 +345,7 @@ public class FactureStructureExportService {
             }
 
             // ── 8. Encadré récapitulatif ──
+            if (regime != Regime.ZERO_CINQ_ANS) {
             r++; // ligne d'aération
             int boxStartRow = r;
 
@@ -400,6 +402,7 @@ public class FactureStructureExportService {
             fCell.setCellValue(footerText);
             fCell.setCellStyle(infoStyle);
             if (dernierCol > 0) sheet.addMergedRegion(new CellRangeAddress(r, r, 0, dernierCol));
+            }
 
             // ── 10. Signature ──
             r += 2;
