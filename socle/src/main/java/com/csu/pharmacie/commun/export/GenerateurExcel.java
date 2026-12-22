@@ -390,7 +390,7 @@ public class GenerateurExcel {
                 ligne += 3; // aération entre deux factures
             }
             ligne = blocFacture(feuille, styles, entete, lot, facture, ligne);
-            largeur = 9; // mêmes neuf colonnes que la facture récapitulative PDF.
+            largeur = Math.max(largeur, facture.getRegime() == Regime.ZERO_CINQ_ANS ? 12 : 9);
         }
 
         if (lot.factures().size() > 1 && lot.factures().stream().anyMatch(f -> f.getRegime() != Regime.ZERO_CINQ_ANS)) {
@@ -416,10 +416,13 @@ public class GenerateurExcel {
     private int blocFacture(Sheet feuille, Styles styles, EnteteDocument entete, Lot lot,
                             FactureStructure facture, int r) {
         Regime regime = facture.getRegime();
+        if (regime == Regime.ZERO_CINQ_ANS) {
+            return blocEnfantsNominatif(feuille, styles, entete, lot, facture, r);
+        }
         List<LigneFactureStructure> lignes = ColonnesFactureStructure.recentesEnTete(facture.getLignes());
-        boolean enfants = regime == Regime.ZERO_CINQ_ANS;
-        int dernierCol = enfants ? 6 : 8;
-        int colClient = Math.max(7, dernierCol);
+        boolean enfants = false;
+        int dernierCol = 8;
+        int colClient = 8;
 
         // ── 1. En-tête de la structure ──
         fusion(feuille, r++, 0, dernierCol, lot.nom().toUpperCase(), styles.nomStructure);
@@ -514,6 +517,90 @@ public class GenerateurExcel {
         r++;
         aDroite(feuille, r++, colClient, "--------------------------------------------------", styles.info);
         aDroite(feuille, r++, colClient, "Le Responsable (cachet et signature)", styles.signature);
+        return r;
+    }
+
+    /**
+     * Feuille 0-5 ans du district : mêmes colonnes que la liste nominative officielle
+     * (N° .. Prestations et médicaments) avec la colonne « Forfait » en plus.
+     */
+    private int blocEnfantsNominatif(Sheet feuille, Styles styles, EnteteDocument entete, Lot lot,
+                                     FactureStructure facture, int r) {
+        final int dernierCol = 11;
+        fusion(feuille, r++, 0, dernierCol, lot.nom().toUpperCase(), styles.nomStructure);
+        fusion(feuille, r++, 0, dernierCol, joindre(libelle(lot.type()),
+                lot.rattachement() == null ? null : "Rattaché à " + lot.rattachement(),
+                entete.getDistrictNom() == null ? null : "District " + entete.getDistrictNom(),
+                entete.getRegionNom() == null ? null : "Région " + entete.getRegionNom()), styles.info);
+        r++;
+
+        String[] entetes = {
+                "N°", "N° dans le registre", "Prénom(s)", "Nom", "Date de naissance",
+                "Sexe (M/F)", "N° Matricule / Extrait naissance", "N° CNI accompagnant père/mère",
+                "N° Téléphone", "Date de prise en charge", "Prestations et médicaments", "Forfait"
+        };
+        Row ligneEntete = ligne(feuille, r++);
+        ligneEntete.setHeightInPoints(32);
+        for (int i = 0; i < entetes.length; i++) {
+            cellule(ligneEntete, i, entetes[i], styles.enteteFacture);
+        }
+
+        List<LigneFactureStructure> lignes = ColonnesFactureStructure.recentesEnTete(facture.getLignes());
+        List<List<LigneFactureStructure>> visites = ColonnesFactureStructure.parVisite(lignes);
+        int numero = 1;
+        double totalForfait = 0;
+
+        for (List<LigneFactureStructure> visite : visites) {
+            LigneFactureStructure rep = visite.get(0);
+            int debut = r;
+            int nb = visite.size();
+            double forfait = visite.stream()
+                    .mapToDouble(l -> l.getPrixUnitaire() > 0 ? l.getPrixUnitaire() : l.getMontantSencsu())
+                    .max().orElse(0);
+            totalForfait += forfait;
+
+            for (int k = 0; k < nb; k++) {
+                LigneFactureStructure p = visite.get(k);
+                Row row = ligne(feuille, r++);
+                if (k == 0) {
+                    cellule(row, 0, String.valueOf(numero++), styles.texteFacture);
+                    cellule(row, 1, Documents.ouVide(rep.getNumeroRegistre()), styles.texteFacture);
+                    cellule(row, 2, Documents.ouVide(rep.getPatientPrenom()), styles.texteFacture);
+                    cellule(row, 3, Documents.ouVide(rep.getPatientNom()), styles.texteFacture);
+                    cellule(row, 4, ColonnesFactureStructure.dateNaissance(rep), styles.texteFacture);
+                    cellule(row, 5, ColonnesFactureStructure.sexe(rep, true), styles.texteFacture);
+                    cellule(row, 6, ColonnesFactureStructure.matricule(rep), styles.texteFacture);
+                    cellule(row, 7, Documents.ouVide(rep.getPatientNumeroCni()), styles.texteFacture);
+                    cellule(row, 8, Documents.ouVide(rep.getPatientTelephone()), styles.texteFacture);
+                    cellule(row, 9, ColonnesFactureStructure.datePriseEnCharge(rep), styles.texteFacture);
+                    cellule(row, 11, forfait, styles.nombreFacture);
+                } else {
+                    for (int c = 0; c <= 9; c++) cellule(row, c, "", styles.texteFacture);
+                    cellule(row, 11, "", styles.texteFacture);
+                }
+                cellule(row, 10, Documents.ouVide(p.getDesignation()), styles.texteFacture);
+            }
+
+            if (nb > 1) {
+                int fin = r - 1;
+                for (int c = 0; c <= 9; c++) {
+                    feuille.addMergedRegion(new CellRangeAddress(debut, fin, c, c));
+                }
+                feuille.addMergedRegion(new CellRangeAddress(debut, fin, 11, 11));
+            }
+        }
+
+        Row rowTotaux = ligne(feuille, r++);
+        cellule(rowTotaux, 0, "TOTAL", styles.enteteFacture);
+        cellule(rowTotaux, 1, visites.size() + " patient" + (visites.size() > 1 ? "s" : ""), styles.enteteFacture);
+        for (int c = 2; c <= 10; c++) {
+            cellule(rowTotaux, c, "", styles.enteteFacture);
+        }
+        cellule(rowTotaux, 11, totalForfait, styles.totalFacture);
+
+        if (lignes.isEmpty()) {
+            fusion(feuille, r++, 0, dernierCol, "Aucune prestation facturée sur la période.", styles.texteFacture);
+        }
         return r;
     }
 
