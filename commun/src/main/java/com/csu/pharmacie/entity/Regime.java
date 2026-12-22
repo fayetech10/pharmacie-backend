@@ -15,7 +15,7 @@ package com.csu.pharmacie.entity;
  */
 public enum Regime {
 
-    CONTRIBUTIF("Classique (Contributif)", 0.20),
+    CONTRIBUTIF("Contributif/Classique", 0.20),
     SESAME("Plan Sésame", 0.0),
     CESARIENNE("Césarienne", 0.0),
     ZERO_CINQ_ANS("Enfants de moins de 5 ans", 0.0),

@@ -156,7 +156,7 @@ class ImportFacturesTest {
     private Object[] awa(List<String> e, String date, String prestation, int quantite, int pu) {
         return ligne(e, "Prénom(s)", "Awa", "Nom", "DIOP", "Date de naissance", "12/03/1985", "Sexe (H/F)", "F",
                 "N° Tél", "771234567", "N° Matricule / Code Bénéficiaire", "V8658Y2605",
-                "Date de prise en charge", date, "Service", "Consultation", "Prestation(s)", prestation,
+                "Date de prise en charge", date, "Prestation(s)", prestation,
                 "Quantité", quantite, "P.U", pu, "Montant Total", quantite * pu);
     }
 
@@ -216,14 +216,14 @@ class ImportFacturesTest {
                     ligne(e, "N° dans le registre", "12", "Prénom(s)", "Moussa", "Nom", "FALL",
                             "Date de naissance", "05/06/2023", "Sexe (M/F)", "M", "Adresse", "Keur Mbaye",
                             "N° Matricule / N° Extrait de naissance / N° accompagnant", "EXT-145",
-                            "N° Téléphone", "776543210", "Date de prise en Charge", "18/09/2026", "Service", "Pédiatrie",
+                            "N° Téléphone", "776543210", "Date de prise en Charge", "18/09/2026",
                             "Prestations et médicaments", "Consultation enfant",
                             "Diagnostic / Motif de consultation", "Fièvre", "Forfait", 1400, "Montant Total", 1400),
                     ligne(e, "Prestations et médicaments", "Paracétamol sirop", "Forfait", 0),
                     ligne(e, "N° dans le registre", "13", "Prénom(s)", "Fatou", "Nom", "SECK",
                             "Date de naissance", "01/01/2024", "Sexe (M/F)", "F",
                             "N° Matricule / N° Extrait de naissance / N° accompagnant", "EXT-146",
-                            "Date de prise en Charge", "19/09/2026", "Service", "Pédiatrie",
+                            "Date de prise en Charge", "19/09/2026",
                             "Prestations et médicaments", "Consultation enfant",
                             "Diagnostic / Motif de consultation", "Toux", "Forfait", 1400, "Montant Total", 1400));
 
@@ -244,6 +244,41 @@ class ImportFacturesTest {
             assertEquals("EXT-145", moussa.getMatricule());
             assertEquals(2800, f.getMontantTotal(), "forfait de 1 400 F par visite");
             assertNull(f.getNumeroOrigine());
+        }
+    }
+
+    @Test
+    void districtImporteLaFactureEnfantsDuCentreApresApercu() throws Exception {
+        UtilisateurAuthentifie district = UtilisateurAuthentifie.builder().id("district-agent")
+                .role(Role.DISTRICT).districtId("district-1").build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(district, null, List.of()));
+        StructureDto centre = StructureDto.builder().id("centre-1").nom("Centre Test")
+                .typeStructure(TypeStructure.CS).districtId("district-1").regionId("region-thies").build();
+        when(clientIdentite.structuresDuDistrict("district-1")).thenReturn(List.of(centre));
+        List<String> e = entetes(Regime.ZERO_CINQ_ANS);
+        try (Workbook modele = new XSSFWorkbook(new ByteArrayInputStream(service.modeleDistrict("centre-1", 9, 2026)))) {
+            Row entete = modele.getSheetAt(0).getRow(13);
+            for (int i = 0; i < e.size(); i++) assertEquals(e.get(i), entete.getCell(i).getStringCellValue());
+        }
+        try (Workbook wb = new XSSFWorkbook()) {
+            feuille(wb, "Enfants", Regime.ZERO_CINQ_ANS, e, null,
+                    ligne(e, "N° dans le registre", "12", "Prénom(s)", "Moussa", "Nom", "FALL",
+                            "Date de naissance", "05/06/2023", "Sexe (M/F)", "M",
+                            "N° Matricule / N° Extrait de naissance / N° accompagnant", "EXT-145",
+                            "Date de prise en Charge", "18/09/2026",
+                            "Prestations et médicaments", "Consultation enfant", "Forfait", 1400));
+            MockMultipartFile fichier = fichier(wb);
+            ResultatImportFactures apercu = service.importerDistrict(fichier, "centre-1", 9, 2026, true);
+            assertTrue(apercu.getErreurs().isEmpty(), () -> apercu.getErreurs().toString());
+            verify(depot, never()).save(any());
+            ResultatImportFactures resultat = service.importerDistrict(fichier, "centre-1", 9, 2026, false);
+            assertEquals(1, resultat.getFacturesCreees());
+            FactureStructure facture = enregistrees.get(0);
+            assertEquals("centre-1", facture.getStructureSanitaireId());
+            assertEquals(Regime.ZERO_CINQ_ANS, facture.getRegime());
+            assertEquals(StatutFacture.SOUMISE_CS, facture.getStatut());
+            assertEquals(4500, facture.getMontantTotal());
         }
     }
 
@@ -356,7 +391,7 @@ class ImportFacturesTest {
             feuille(wb, "Hémodialyse", Regime.HEMODIALYSE, e, null,
                     ligne(e, "Prénom(s)", "Ibrahima", "Nom", "KA", "Date de naissance", "01/01/1970", "Sexe (H/F)", "H",
                             "N° Matricule / N° CNI Patient / N° accompagnant", "V123", "IRC/IRA", "IRC",
-                            "Nbre de Séances", 12, "Prix Unitaire", 50000, "Prix Total", 600000));
+                            "Nbre de Séances", 12, "Prix Unitaire", 50000, "Montant Total", 600000));
 
             ResultatImportFactures r = service.importer(fichier(wb), cible(Regime.HEMODIALYSE, StatutFacture.PAYEE), false);
 
@@ -372,14 +407,13 @@ class ImportFacturesTest {
     }
 
     @Test
-    void cesarienneAvecColonneMontantAjoutee() throws Exception {
+    void cesarienneAvecMontantTotal() throws Exception {
         List<String> e = new ArrayList<>(entetes(Regime.CESARIENNE));
-        e.add("Montant (FCFA)");
         try (Workbook wb = new XSSFWorkbook()) {
             feuille(wb, "Césariennes", Regime.CESARIENNE, e, null,
                     ligne(e, "Prénom(s)", "Aminata", "Nom", "NDIAYE", "Date de naissance", "01/01/1995", "Sexe (H/F)", "F",
                             "Indication / Motif de CBT", "Dystocie", "Date et Heure Intervention", "15/09/2026 10h30",
-                            "Durée Hospitalisation (jours)", 4, "Montant (FCFA)", 150000));
+                            "Durée Hospitalisation (jours)", 4, "Montant Total", 150000));
 
             ResultatImportFactures r = service.importer(fichier(wb), cible(Regime.CESARIENNE, StatutFacture.PAYEE), false);
 

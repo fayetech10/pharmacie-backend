@@ -45,6 +45,8 @@ app:
     # Forfait des saisies Espace PS : 1 400 FCFA PAR PATIENT (un par dossier patient).
     forfait-espace-ps: ${APP_CSU_FORFAIT_0_5_ESPACE_PS:1400}
     mode-forfait-espace-ps: ${APP_CSU_MODE_FORFAIT_ESPACE_PS:PAR_BENEFICIAIRE}
+    forfait-centre-zero-cinq-ans: ${APP_CSU_FORFAIT_0_5_CENTRE:4500}
+    mode-forfait-centre: ${APP_CSU_MODE_FORFAIT_CENTRE:PAR_BENEFICIAIRE}
     controle-age-bloquant: ${APP_CSU_CONTROLE_AGE:true}
   carte-csu:
     # Site officiel de vérification des cartes CSU, interrogé pour préremplir le patient

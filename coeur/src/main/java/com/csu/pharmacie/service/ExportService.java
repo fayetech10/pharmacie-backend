@@ -1268,7 +1268,8 @@ public class ExportService {
             document.add(champManuscrit("STRUCTURE :", structure, labelFont, 18f));
             document.add(champManuscrit("Prénom et nom de l'assuré :", lettre.getPatientPrenom() + " " + lettre.getPatientNom(), labelFont, 18f));
             document.add(champManuscrit("Type d'assuré :", regimeLabel(lettre.getRegime()), labelFont, 18f));
-            document.add(champManuscrit("Code assuré/immatriculation :", codeAssure, labelFont, 18f));
+            document.add(champManuscrit(lettre.getRegime() == Regime.SESAME ? "N° CNI :" : "Code assuré/immatriculation :",
+                    lettre.getRegime() == Regime.SESAME ? lettre.getCniNumeroOcr() : codeAssure, labelFont, 18f));
             document.add(champManuscrit("Date de naissance :", naissance, labelFont, 18f));
             document.add(champManuscrit("Sexe :", sexeLbl, labelFont, 18f));
             document.add(champManuscrit("Motif :", motifs, labelFont, 18f));
@@ -1863,7 +1864,7 @@ public class ExportService {
     private String regimeLabel(Regime regime) {
         if (regime == null) return "";
         switch (regime) {
-            case CONTRIBUTIF: return "Classique (Contributif)";
+            case CONTRIBUTIF: return "Contributif/Classique";
             case SESAME: return "Sésame";
             case CESARIENNE: return "Césarienne";
             case ZERO_CINQ_ANS: return "Enfants 0-5 ans";

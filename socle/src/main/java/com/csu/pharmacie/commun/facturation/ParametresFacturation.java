@@ -32,17 +32,18 @@ public class ParametresFacturation {
     private ModeForfait modeForfait = ModeForfait.PAR_LIGNE;
 
     /**
-     * Forfait « Enfants de moins de 5 ans » des patients identifiés directement depuis
-     * l'Espace PS (poste comme centre de santé) : 1 400 FCFA par patient, 100 % SEN-CSU.
-     *
-     * <p>Distinct de {@link #forfaitZeroCinqAns}, qui reste celui des saisies sur lettre de
-     * garantie d'un centre : le cahier « Espace PS » fixe le forfait de ses propres saisies
-     * sans rien dire du circuit BCSU, qu'il n'y avait donc pas lieu de modifier.</p>
+     * Forfait des enfants de moins de 5 ans dans les postes de santé, en FCFA.
      */
     private double forfaitEspacePs = 1400;
 
     /** Un forfait par dossier patient (épisode de soins), quel que soit le nombre d'actes. */
     private ModeForfait modeForfaitEspacePs = ModeForfait.PAR_BENEFICIAIRE;
+
+    /** Forfait des enfants de moins de 5 ans dans les centres de santé, en FCFA. */
+    private double forfaitCentreZeroCinqAns = 4500;
+
+    /** Un forfait par dossier patient au centre de santé. */
+    private ModeForfait modeForfaitCentre = ModeForfait.PAR_BENEFICIAIRE;
 
     /** Contrôle bloquant de l'âge (régimes Enfants 0-5 ans et Plan Sésame). */
     private boolean controleAgeBloquant = true;

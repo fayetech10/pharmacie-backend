@@ -82,6 +82,29 @@ public class ControleurFactureCentre extends ControleurFacturation {
         return supervision.mesPostes();
     }
 
+    /** Centres du district pouvant avoir une facture 0-5 ans. */
+    @GetMapping("/import-district/centres")
+    public List<StructureDto> centresImportDistrict() {
+        return importFactures.centresDistrict();
+    }
+
+    @GetMapping("/import-district/modele")
+    public ResponseEntity<byte[]> modeleImportDistrict(@RequestParam String centreId,
+                                                       @RequestParam int mois, @RequestParam int annee) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"modele_0_5_ans.xlsx\"")
+                .contentType(MediaType.valueOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(importFactures.modeleDistrict(centreId, mois, annee));
+    }
+
+    @PostMapping("/import-district")
+    public ResultatImportFactures importerDistrict(@RequestPart("fichier") MultipartFile fichier,
+                                                   @RequestParam String centreId, @RequestParam int mois,
+                                                   @RequestParam int annee,
+                                                   @RequestParam(defaultValue = "true") boolean simulation) {
+        return importFactures.importerDistrict(fichier, centreId, mois, annee, simulation);
+    }
+
     @PostMapping("/{id}/valider-poste")
     public FactureStructure validerPoste(@PathVariable String id) {
         return supervision.valider(id);

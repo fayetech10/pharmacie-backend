@@ -309,7 +309,6 @@ public final class ColonnesFactureStructure {
         c.add(Colonne.identite("N° Tél", LigneFactureStructure::getPatientTelephone));
         c.add(Colonne.identite("N° Matricule / Code Bénéficiaire", ColonnesFactureStructure::matricule));
         c.add(new Colonne("Date de prise en charge", ColonnesFactureStructure::datePriseEnCharge));
-        c.add(new Colonne("Service", LigneFactureStructure::getService));
         c.add(Colonne.liste("Prestation(s)", LigneFactureStructure::getDesignation));
         c.add(Colonne.liste("Quantité", LigneFactureStructure::getQuantite));
         c.add(Colonne.liste("P.U", LigneFactureStructure::getPrixUnitaire));
@@ -331,7 +330,6 @@ public final class ColonnesFactureStructure {
         c.add(Colonne.identite("N° Matricule / N° Extrait de naissance / N° accompagnant", ColonnesFactureStructure::matricule));
         c.add(Colonne.identite("N° Téléphone", LigneFactureStructure::getPatientTelephone));
         c.add(new Colonne("Date de prise en Charge", ColonnesFactureStructure::datePriseEnCharge));
-        c.add(new Colonne("Service", LigneFactureStructure::getService));
         c.add(Colonne.liste("Prestations et médicaments", LigneFactureStructure::getDesignation));
         // Le forfait ne porte que sur une prestation de la visite (les autres sont à 0).
         c.add(new Colonne("Forfait", LigneFactureStructure::getPrixUnitaire, false, Agregat.MAX));
@@ -340,7 +338,7 @@ public final class ColonnesFactureStructure {
         return c;
     }
 
-    /** Césarienne (pas de colonne montant dans le modèle : la part SEN-CSU figure en récapitulatif). */
+    /** Césarienne. */
     private static List<Colonne> cesarienne() {
         List<Colonne> c = new ArrayList<>();
         c.add(Colonne.identite("Prénom(s)", LigneFactureStructure::getPatientPrenom));
@@ -354,6 +352,7 @@ public final class ColonnesFactureStructure {
         c.add(new Colonne("N° Registre Bloc opératoire", LigneFactureStructure::getNumeroRegistreBloc));
         c.add(new Colonne("Date et Heure Intervention", LigneFactureStructure::getDateHeureIntervention));
         c.add(new Colonne("Durée Hospitalisation (jours)", LigneFactureStructure::getDureeHospitalisationJours));
+        c.add(new Colonne("Montant Total", LigneFactureStructure::getMontant, true));
         c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
@@ -365,7 +364,7 @@ public final class ColonnesFactureStructure {
         c.add(new Colonne("Date de prise en charge", ColonnesFactureStructure::datePriseEnCharge));
         c.add(Colonne.liste("Nbre de Poches", LigneFactureStructure::getQuantite));
         c.add(Colonne.liste("Prix Unitaire", LigneFactureStructure::getPrixUnitaire));
-        c.add(new Colonne("Prix Total", LigneFactureStructure::getMontant, true));
+        c.add(new Colonne("Montant Total", LigneFactureStructure::getMontant, true));
         c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
@@ -376,7 +375,7 @@ public final class ColonnesFactureStructure {
         identiteDialyse(c);
         c.add(Colonne.liste("Nbre de Séances", LigneFactureStructure::getQuantite));
         c.add(Colonne.liste("Prix Unitaire", LigneFactureStructure::getPrixUnitaire));
-        c.add(new Colonne("Prix Total", LigneFactureStructure::getMontant, true));
+        c.add(new Colonne("Montant Total", LigneFactureStructure::getMontant, true));
         c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
@@ -404,11 +403,11 @@ public final class ColonnesFactureStructure {
         c.add(Colonne.identite("N° Tél", LigneFactureStructure::getPatientTelephone));
         c.add(Colonne.identite("N° Matricule / CNI", ColonnesFactureStructure::matricule));
         c.add(new Colonne("Date de prise en charge", ColonnesFactureStructure::datePriseEnCharge));
-        c.add(new Colonne("Service", LigneFactureStructure::getService));
         c.add(Colonne.liste("Prestation(s)", LigneFactureStructure::getDesignation));
         c.add(Colonne.liste("Quantité", LigneFactureStructure::getQuantite));
         c.add(Colonne.liste("P.U", LigneFactureStructure::getPrixUnitaire));
-        c.add(new Colonne("Montant facturé à la SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
+        c.add(new Colonne("Montant Total", LigneFactureStructure::getMontant, true));
+        c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
 
@@ -424,11 +423,11 @@ public final class ColonnesFactureStructure {
         c.add(Colonne.identite("N° Matricule", l -> nonVide(l.getPatientMatricule())));
         c.add(Colonne.identite("N° CNI", LigneFactureStructure::getPatientNumeroCni));
         c.add(new Colonne("Date de prise en charge", ColonnesFactureStructure::datePriseEnCharge));
-        c.add(new Colonne("Service", LigneFactureStructure::getService));
         c.add(Colonne.liste("Prestation(s)", LigneFactureStructure::getDesignation));
         c.add(Colonne.liste("Quantité", LigneFactureStructure::getQuantite));
         c.add(Colonne.liste("P.U", LigneFactureStructure::getPrixUnitaire));
-        c.add(new Colonne("Montant facturé à la SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
+        c.add(new Colonne("Montant Total", LigneFactureStructure::getMontant, true));
+        c.add(new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
         return c;
     }
 

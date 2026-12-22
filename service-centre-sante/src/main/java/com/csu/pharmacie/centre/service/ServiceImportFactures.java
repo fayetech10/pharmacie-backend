@@ -17,6 +17,7 @@ import com.csu.pharmacie.entity.LigneFactureStructure;
 import com.csu.pharmacie.entity.Regime;
 import com.csu.pharmacie.entity.Role;
 import com.csu.pharmacie.entity.StatutFacture;
+import com.csu.pharmacie.entity.TypeStructure;
 import com.csu.pharmacie.utils.ColonnesFactureStructure;
 import com.csu.pharmacie.utils.ColonnesFactureStructure.Colonne;
 import lombok.RequiredArgsConstructor;
@@ -106,7 +107,7 @@ public class ServiceImportFactures {
         REGISTRE, PRENOM, NOM, NAISSANCE, SEXE, TELEPHONE, ADRESSE, MATRICULE, CNI, IRC,
         DATE_SOINS, SERVICE, INDICATION, REGISTRE_BLOC, DATE_INTERVENTION, DUREE,
         // Propres à chaque prestation.
-        PRESTATION, QUANTITE, PRIX, MONTANT, FORFAIT;
+        PRESTATION, QUANTITE, PRIX, MONTANT, FORFAIT, PART_SENCSU;
 
         boolean deLaVisite() {
             return ordinal() <= DUREE.ordinal();
@@ -149,6 +150,8 @@ public class ServiceImportFactures {
         champ(Champ.MONTANT, "Montant Total", "Prix Total", "Montant facturé à la SEN-CSU", "Montant",
                 "Montant (FCFA)");
         champ(Champ.FORFAIT, "Forfait");
+        // Colonne calculée à l'export ; les règles recalculent la part à l'import.
+        champ(Champ.PART_SENCSU, "Part SEN-CSU");
     }
 
     private static final DateTimeFormatter JJ_MM_AAAA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -189,6 +192,43 @@ public class ServiceImportFactures {
         StructureDto structure = clientIdentite.structure(cible.structureId());
         exigerPerimetre(utilisateur, structure);
 
+        return importerPour(fichier, cible, simulation, structure, utilisateur, true);
+    }
+
+    /** Centres du district pour l'import du régime des enfants. */
+    public List<StructureDto> centresDistrict() {
+        UtilisateurAuthentifie utilisateur = ContexteUtilisateur.courant();
+        if (!utilisateur.aCapaciteDistrict() || utilisateur.getDistrictId() == null
+                || utilisateur.getDistrictId().isBlank()) {
+            throw ExceptionMetier.interdit("Aucun district associé à ce compte.");
+        }
+        return clientIdentite.structuresDuDistrict(utilisateur.getDistrictId()).stream()
+                .filter(s -> s.getTypeStructure() == TypeStructure.CS)
+                .filter(s -> utilisateur.getDistrictId().equals(s.getDistrictId()))
+                .toList();
+    }
+
+    private StructureDto centreDistrict(String id) {
+        return centresDistrict().stream().filter(s -> s.getId().equals(id)).findFirst()
+                .orElseThrow(() -> ExceptionMetier.introuvable("Centre de santé introuvable dans ce district."));
+    }
+
+    /** Import d'une nouvelle facture 0-5 ans, soumise au contrôle du district. */
+    @Transactional
+    public ResultatImportFactures importerDistrict(MultipartFile fichier, String centreId, int mois, int annee,
+                                                   boolean simulation) {
+        Cible cible = new Cible(centreId, Regime.ZERO_CINQ_ANS, mois, annee, StatutFacture.SOUMISE_CS, null);
+        controler(cible);
+        StructureDto centre = centreDistrict(centreId);
+        return importerPour(fichier, cible, simulation, centre, ContexteUtilisateur.courant(), false);
+    }
+
+    private ResultatImportFactures importerPour(MultipartFile fichier, Cible cible, boolean simulation,
+                                                StructureDto structure, UtilisateurAuthentifie utilisateur,
+                                                boolean repriseAncienne) {
+        controler(cible);
+        if (fichier == null || fichier.isEmpty()) throw ExceptionMetier.invalide("Aucun fichier reçu.");
+
         ResultatImportFactures resultat = new ResultatImportFactures();
         resultat.setStructureId(structure.getId());
         resultat.setStructureNom(structure.getNom());
@@ -219,7 +259,7 @@ public class ServiceImportFactures {
         List<PrestationLue> prestations = convertir(lecture.lignes(), cible, resultat);
         String numeroOrigine = nonVide(cible.numeroOrigine()) != null
                 ? cible.numeroOrigine().trim() : lecture.reference();
-        Construite construite = construire(cible, numeroOrigine, prestations, structure, utilisateur);
+        Construite construite = construire(cible, numeroOrigine, prestations, structure, utilisateur, repriseAncienne);
         calculer(construite, libelle, resultat);
         if (cible.statut().estModifiable()) {
             resultat.avertir("Facture importée « " + cible.statut().getLibelle() + " » : elle reste modifiable par "
@@ -590,7 +630,7 @@ public class ServiceImportFactures {
         if (!sansPrix.isEmpty()) {
             resultat.avertir("Prix vide, prestation(s) comptée(s) à 0 F — " + lignes(sansPrix) + "."
                     + (regime == Regime.CESARIENNE
-                    ? " Le modèle césarienne n'a pas de colonne de montant : ajoutez une colonne « Montant (FCFA) »."
+                    ? " Renseignez le montant total de la césarienne."
                     : ""));
         }
         if (!horsPeriode.isEmpty()) {
@@ -605,6 +645,8 @@ public class ServiceImportFactures {
 
     /** Le montant du modèle est-il celui de chaque prestation (et non le total de la visite) ? */
     private static boolean montantParPrestation(Regime regime) {
+        // Une césarienne correspond à une seule prestation, même lorsque le montant est totalisé.
+        if (regime == Regime.CESARIENNE) return true;
         return ColonnesFactureStructure.pourRegime(regime).stream()
                 .filter(c -> CHAMPS.get(cle(c.entete())) == Champ.MONTANT)
                 .findFirst()
@@ -685,14 +727,14 @@ public class ServiceImportFactures {
     }
 
     private Construite construire(Cible cible, String numeroOrigine, List<PrestationLue> prestations,
-                                  StructureDto structure, UtilisateurAuthentifie utilisateur) {
+                                  StructureDto structure, UtilisateurAuthentifie utilisateur, boolean repriseAncienne) {
         LocalDateTime maintenant = LocalDateTime.now();
         FactureStructure facture = new FactureStructure();
         facture.setRegime(cible.regime());
         facture.setMois(cible.mois());
         facture.setAnnee(cible.annee());
         facture.setStatut(cible.statut());
-        facture.setImportee(true);
+        facture.setImportee(repriseAncienne);
         facture.setNumeroOrigine(numeroOrigine);
         // Même contexte que ServiceFacturation#appliquerContexteStructure : la facture reste lisible plus tard.
         facture.setStructureSanitaireId(structure.getId());
@@ -747,7 +789,7 @@ public class ServiceImportFactures {
                 .statut(cible.statut().name())
                 .utilisateurId(utilisateur.getId())
                 .utilisateurNom(utilisateur.nomComplet())
-                .commentaire("Facture reprise de l'ancienne application"
+                .commentaire((repriseAncienne ? "Facture reprise de l'ancienne application" : "Facture 0-5 ans importée par le district")
                         + (numeroOrigine != null ? " (n° " + numeroOrigine + ")" : "")
                         + " — statut d'origine « " + cible.statut().getLibelle() + " »")
                 .build());
@@ -815,6 +857,17 @@ public class ServiceImportFactures {
             structure = clientIdentite.structure(structureId);
             exigerPerimetre(utilisateur, structure);
         }
+        return modelePour(regime, structure, mois, annee, numeroOrigine);
+    }
+
+    /** Même classeur nominatif que l'export et l'import des postes. */
+    public byte[] modeleDistrict(String centreId, int mois, int annee) {
+        controler(new Cible(centreId, Regime.ZERO_CINQ_ANS, mois, annee, StatutFacture.SOUMISE_CS, null));
+        return modelePour(Regime.ZERO_CINQ_ANS, centreDistrict(centreId), mois, annee, null);
+    }
+
+    private byte[] modelePour(Regime regime, StructureDto structure, Integer mois, Integer annee,
+                              String numeroOrigine) {
         boolean periode = mois != null && annee != null && mois >= 1 && mois <= 12;
         List<Colonne> colonnes = ColonnesFactureStructure.pourRegime(regime);
         int nbCol = colonnes.size();

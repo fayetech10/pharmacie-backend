@@ -198,9 +198,9 @@ public class GenerateurPdfEnfantsDistrict {
 
             String[] entetes = {"N°", "N° dans le registre", "Prénom(s)", "Nom", "Date de naissance", "Sexe (M/F)",
                     "Adresse", "N° Matricule / Extrait naissance", "N° CNI accompagnant père/mère", "N° Téléphone",
-                    "Date de prise en charge", "Service", "Prestations et médicaments"};
+                    "Date de prise en charge", "Prestations et médicaments", "Montant Total", "Part SEN-CSU"};
             PdfPTable table = new PdfPTable(new float[]{2.2f, 3.2f, 5.5f, 4.8f, 4.3f, 2.6f, 4.8f, 5.6f, 5.2f, 4.3f,
-                    4.4f, 4.6f, 9f});
+                    4.4f, 9f, 4f, 4f});
             table.setWidthPercentage(100);
             table.setHeaderRows(1);
             for (String e : entetes) {
@@ -244,9 +244,13 @@ public class GenerateurPdfEnfantsDistrict {
             nombre.setBorderColor(BORDURE_CLAIRE);
             table.addCell(nombre);
             PdfPCell reste = cellule("", F_LISTE, Element.ALIGN_LEFT, null);
-            reste.setColspan(entetes.length - 6);
+            reste.setColspan(entetes.length - 8);
             reste.setBorderColor(BORDURE_CLAIRE);
             table.addCell(reste);
+            double montantTotal = bilans.stream().flatMap(b -> b.lignes.stream()).mapToDouble(LigneFactureStructure::getMontant).sum();
+            double partSencsu = bilans.stream().flatMap(b -> b.lignes.stream()).mapToDouble(LigneFactureStructure::getMontantSencsu).sum();
+            table.addCell(cellule(ColonnesFactureStructure.texte(montantTotal), F_LISTE_GRAS, Element.ALIGN_RIGHT, null));
+            table.addCell(cellule(ColonnesFactureStructure.texte(partSencsu), F_LISTE_GRAS, Element.ALIGN_RIGHT, null));
             document.add(table);
 
             document.add(bandeau(postesSeulement ? "RÉCAPITULATIF PAR POSTE DE SANTÉ" : "RÉCAPITULATIF PAR STRUCTURE", 18f, 0f));
@@ -293,7 +297,7 @@ public class GenerateurPdfEnfantsDistrict {
 
     /**
      * Colonnes « prestation » de la liste (hors N°) : l'identité une fois par visite, la date et
-     * le service communs, et les prestations réunies (une par ligne de la cellule).
+     * les prestations réunies et les montants de la visite.
      */
     private static final List<ColonnesFactureStructure.Colonne> COLONNES_LISTE = List.of(
             ColonnesFactureStructure.Colonne.identite("N° dans le registre", LigneFactureStructure::getNumeroRegistre),
@@ -306,11 +310,12 @@ public class GenerateurPdfEnfantsDistrict {
             ColonnesFactureStructure.Colonne.identite("N° CNI accompagnant père/mère", LigneFactureStructure::getPatientNumeroCni),
             ColonnesFactureStructure.Colonne.identite("N° Téléphone", LigneFactureStructure::getPatientTelephone),
             new ColonnesFactureStructure.Colonne("Date de prise en charge", ColonnesFactureStructure::datePriseEnCharge),
-            new ColonnesFactureStructure.Colonne("Service", LigneFactureStructure::getService),
-            ColonnesFactureStructure.Colonne.liste("Prestations et médicaments", LigneFactureStructure::getDesignation));
+            ColonnesFactureStructure.Colonne.liste("Prestations et médicaments", LigneFactureStructure::getDesignation),
+            new ColonnesFactureStructure.Colonne("Montant Total", LigneFactureStructure::getMontant, true),
+            new ColonnesFactureStructure.Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true));
     private static final int[] ALIGN_LISTE = {Element.ALIGN_CENTER, Element.ALIGN_LEFT, Element.ALIGN_LEFT,
             Element.ALIGN_CENTER, Element.ALIGN_CENTER, Element.ALIGN_LEFT, Element.ALIGN_LEFT, Element.ALIGN_LEFT,
-            Element.ALIGN_LEFT, Element.ALIGN_CENTER, Element.ALIGN_LEFT, Element.ALIGN_LEFT};
+            Element.ALIGN_LEFT, Element.ALIGN_CENTER, Element.ALIGN_LEFT, Element.ALIGN_RIGHT, Element.ALIGN_RIGHT};
 
     /**
      * Une visite : une ligne par prestation (cellules séparées) ; le N° et l'identité de l'enfant

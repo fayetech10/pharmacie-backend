@@ -42,9 +42,11 @@ app:
     # Forfait « Enfants de moins de 5 ans » en FCFA (0 = désactivé, les prix du référentiel s'appliquent).
     forfait-zero-cinq-ans: ${APP_CSU_FORFAIT_0_5:0}
     mode-forfait: ${APP_CSU_MODE_FORFAIT:PAR_LIGNE}
-    # Saisies Espace PS du centre (sans lettre de garantie) : 1 400 FCFA par patient.
+    # Forfait du poste de santé, par patient.
     forfait-espace-ps: ${APP_CSU_FORFAIT_0_5_ESPACE_PS:1400}
     mode-forfait-espace-ps: ${APP_CSU_MODE_FORFAIT_ESPACE_PS:PAR_BENEFICIAIRE}
+    forfait-centre-zero-cinq-ans: ${APP_CSU_FORFAIT_0_5_CENTRE:4500}
+    mode-forfait-centre: ${APP_CSU_MODE_FORFAIT_CENTRE:PAR_BENEFICIAIRE}
     controle-age-bloquant: ${APP_CSU_CONTROLE_AGE:true}
 
 services:

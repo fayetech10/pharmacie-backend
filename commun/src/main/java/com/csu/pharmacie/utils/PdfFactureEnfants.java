@@ -58,6 +58,11 @@ public final class PdfFactureEnfants {
     private static final String[] MOIS = {"", "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
             "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"};
 
+    private static String libellePrestation(Regime regime) {
+        return "Prestation : Prise en charge des bénéficiaires"
+                + (regime == null ? "" : " du régime " + regime.getLibelle().toUpperCase(Locale.FRENCH));
+    }
+
     /** Le document d'une facture. */
     public static byte[] une(FactureStructure facture, Structure structure) {
         return plusieurs(List.of(new FactureAImprimer(facture, structure)));
@@ -189,8 +194,7 @@ public final class PdfFactureEnfants {
         Paragraph doit = new Paragraph("Doit : La SEN-CSU", fNormal);
         doit.setSpacingAfter(4f);
         document.add(doit);
-        Paragraph prestation = new Paragraph("Prestation : Prise en charge du "
-                + (regime != null ? regime.getLibelle().toUpperCase(Locale.FRENCH) : ""), fNormal);
+        Paragraph prestation = new Paragraph(libellePrestation(regime), fNormal);
         prestation.setSpacingAfter(14f);
         document.add(prestation);
 
@@ -279,8 +283,7 @@ public final class PdfFactureEnfants {
         doit.setSpacingAfter(4f);
         document.add(doit);
         Regime regime = facture.getRegime();
-        Paragraph prestation = new Paragraph("Prestation : Prise en charge du "
-                + (regime != null ? regime.getLibelle().toUpperCase(Locale.FRENCH) : ""), fNormal);
+        Paragraph prestation = new Paragraph(libellePrestation(regime), fNormal);
         prestation.setSpacingAfter(14f);
         document.add(prestation);
 
@@ -371,7 +374,7 @@ public final class PdfFactureEnfants {
         document.add(ref);
 
         // Une ligne par visite : identité une fois, prestations réunies (à la ligne dans la
-        // cellule), date / service une fois s'ils sont communs à la visite. Hors
+        // cellule), date une fois si elle est commune à la visite. Hors
         // « Enfants de moins de 5 ans » (forfait), la liste porte le détail chiffré par prestation :
         // prix unitaire, quantité et montant facturé à la SEN-CSU (empilés comme les désignations).
         boolean avecMontants = facture.getRegime() != Regime.ZERO_CINQ_ANS;
@@ -399,13 +402,13 @@ public final class PdfFactureEnfants {
         }
         ajouterColonne(colonnes, aligns, larg, Colonne.identite("N° Téléphone", LigneFactureStructure::getPatientTelephone), Element.ALIGN_LEFT, 4.5f);
         ajouterColonne(colonnes, aligns, larg, new Colonne("Date de prise en charge", ColonnesFactureStructure::datePriseEnCharge), Element.ALIGN_CENTER, 4.5f);
-        ajouterColonne(colonnes, aligns, larg, new Colonne("Service", LigneFactureStructure::getService), Element.ALIGN_CENTER, 3.2f);
         ajouterColonne(colonnes, aligns, larg, Colonne.liste("Prestations et médicaments", LigneFactureStructure::getDesignation), Element.ALIGN_LEFT, 8f);
         if (avecMontants) {
             ajouterColonne(colonnes, aligns, larg, Colonne.liste("Prix unitaire", LigneFactureStructure::getPrixUnitaire), Element.ALIGN_RIGHT, 3.3f);
             ajouterColonne(colonnes, aligns, larg, Colonne.liste("Quantité", LigneFactureStructure::getQuantite), Element.ALIGN_CENTER, 2.2f);
-            ajouterColonne(colonnes, aligns, larg, Colonne.liste("Montant facturé SEN-CSU", LigneFactureStructure::getMontantSencsu), Element.ALIGN_RIGHT, 4f);
         }
+        ajouterColonne(colonnes, aligns, larg, new Colonne("Montant Total", LigneFactureStructure::getMontant, true), Element.ALIGN_RIGHT, 4f);
+        ajouterColonne(colonnes, aligns, larg, new Colonne("Part SEN-CSU", LigneFactureStructure::getMontantSencsu, true), Element.ALIGN_RIGHT, 4f);
         int[] alignements = aligns.stream().mapToInt(Integer::intValue).toArray();
         float[] largeurs = new float[larg.size()];
         for (int k = 0; k < largeurs.length; k++) {
@@ -454,26 +457,31 @@ public final class PdfFactureEnfants {
         double totalPrixUnitaire = lignes.stream().mapToDouble(LigneFactureStructure::getPrixUnitaire).sum();
         double montantSencsu = facture.getMontantTotalSencsu();
 
-        // Ligne de totaux alignée sur les colonnes de prix, quantité et part SEN-CSU.
+        // Ligne de totaux alignée sur les dernières colonnes.
         PdfPCell totalLibelle = new PdfPCell(new Phrase(
                 "TOTAL   " + nbPatients + " patient" + (nbPatients > 1 ? "s" : ""), totalFont));
-        totalLibelle.setColspan(avecMontants ? t.getNumberOfColumns() - 3 : t.getNumberOfColumns());
+        totalLibelle.setColspan(t.getNumberOfColumns() - (avecMontants ? 4 : 2));
         totalLibelle.setHorizontalAlignment(Element.ALIGN_LEFT);
         totalLibelle.setVerticalAlignment(Element.ALIGN_MIDDLE);
         totalLibelle.setPadding(5f);
         totalLibelle.setBackgroundColor(new BaseColor(230, 244, 234));
         totalLibelle.setBorderColor(borderLight);
         t.addCell(totalLibelle);
+        List<Double> totaux = new ArrayList<>();
         if (avecMontants) {
-            for (double valeur : new double[]{totalPrixUnitaire, totalQuantite, montantSencsu}) {
-                PdfPCell totalValeur = new PdfPCell(new Phrase(ColonnesFactureStructure.texte(valeur), totalFont));
-                totalValeur.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                totalValeur.setVerticalAlignment(Element.ALIGN_MIDDLE);
-                totalValeur.setPadding(5f);
-                totalValeur.setBackgroundColor(new BaseColor(230, 244, 234));
-                totalValeur.setBorderColor(borderLight);
-                t.addCell(totalValeur);
-            }
+            totaux.add(totalPrixUnitaire);
+            totaux.add((double) totalQuantite);
+        }
+        totaux.add(facture.getMontantTotal());
+        totaux.add(montantSencsu);
+        for (double valeur : totaux) {
+            PdfPCell totalValeur = new PdfPCell(new Phrase(ColonnesFactureStructure.texte(valeur), totalFont));
+            totalValeur.setHorizontalAlignment(Element.ALIGN_RIGHT);
+            totalValeur.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            totalValeur.setPadding(5f);
+            totalValeur.setBackgroundColor(new BaseColor(230, 244, 234));
+            totalValeur.setBorderColor(borderLight);
+            t.addCell(totalValeur);
         }
         document.add(t);
 

@@ -4,6 +4,7 @@ import com.csu.pharmacie.entity.DossierPatient;
 import com.csu.pharmacie.entity.FactureStructure;
 import com.csu.pharmacie.entity.LigneFactureStructure;
 import com.csu.pharmacie.entity.Regime;
+import com.csu.pharmacie.entity.TypeStructure;
 import com.csu.pharmacie.commun.web.ExceptionMetier;
 import lombok.RequiredArgsConstructor;
 
@@ -68,7 +69,7 @@ public class ReglesFacturation {
             controlerAge(regime, ligne);
             appliquerMatricule(regime, ligne, facture.getStructureSanitaireId());
 
-            double montant = montantLigne(regime, ligne, forfaitDejaApplique);
+            double montant = montantLigne(regime, facture.getTypeStructure(), ligne, forfaitDejaApplique);
             ligne.setMontant(arrondir(montant));
 
             DossierPatient dossier = ligne.getDossierId() == null ? null : dossiersParId.get(ligne.getDossierId());
@@ -95,14 +96,26 @@ public class ReglesFacturation {
      * Montant d'une ligne : quantité × prix unitaire, sauf régime forfaitaire actif où
      * le forfait paramétré se substitue au prix du référentiel.
      */
-    private double montantLigne(Regime regime, LigneFactureStructure ligne, Set<String> forfaitDejaApplique) {
+    private double montantLigne(Regime regime, TypeStructure typeStructure, LigneFactureStructure ligne,
+                                Set<String> forfaitDejaApplique) {
         int quantite = Math.max(1, ligne.getQuantite());
         ligne.setQuantite(quantite);
 
-        // Saisie directe (Espace PS) ou sur lettre de garantie : deux forfaits distincts.
+        // Le type de structure détermine le tarif, quel que soit le mode de saisie.
         boolean surLettre = ligne.getLettreGarantieId() != null || ligne.getLettreGarantieNumero() != null;
-        double forfait = surLettre ? parametres.getForfaitZeroCinqAns() : parametres.getForfaitEspacePs();
-        ParametresFacturation.ModeForfait mode = surLettre ? parametres.getModeForfait() : parametres.getModeForfaitEspacePs();
+        double forfait;
+        ParametresFacturation.ModeForfait mode;
+        if (typeStructure == TypeStructure.CS) {
+            forfait = parametres.getForfaitCentreZeroCinqAns();
+            mode = parametres.getModeForfaitCentre();
+        } else if (typeStructure == TypeStructure.PS) {
+            forfait = parametres.getForfaitEspacePs();
+            mode = parametres.getModeForfaitEspacePs();
+        } else {
+            // Conserver les règles historiques pour les autres structures et les factures sans type.
+            forfait = surLettre ? parametres.getForfaitZeroCinqAns() : parametres.getForfaitEspacePs();
+            mode = surLettre ? parametres.getModeForfait() : parametres.getModeForfaitEspacePs();
+        }
         if (!regime.estForfaitaire() || forfait <= 0) {
             return quantite * ligne.getPrixUnitaire();
         }

@@ -212,7 +212,7 @@ public class LettreGarantieService {
                 .patientTelephone(patient.getTelephone())
                 .patientDateNaissance(patient.getDateNaissance())
                 .patientSexe(patient.getSexe())
-                .patientNumeroAssure(patient.getNumeroAssure())
+                .patientNumeroAssure(request.getRegime() == Regime.SESAME ? null : patient.getNumeroAssure())
                 .structureNom(structureNom)
                 .regime(request.getRegime())
                 .prestations(prestations)
@@ -222,7 +222,7 @@ public class LettreGarantieService {
                 .statut(StatutLettreGarantie.BROUILLON)
                 .cniRecto(request.getCniRecto())
                 .cniVerso(request.getCniVerso())
-                .carteAssureRecto(request.getCarteAssureRecto())
+                .carteAssureRecto(request.getRegime() == Regime.SESAME ? null : request.getCarteAssureRecto())
                 .autreDocument(request.getAutreDocument())
                 .autreDocumentTitre(request.getAutreDocumentTitre())
                 .cniNumeroOcr(numeroCni(request, patient))
@@ -273,7 +273,7 @@ public class LettreGarantieService {
         lettre.setPatientTelephone(patient.getTelephone());
         lettre.setPatientDateNaissance(patient.getDateNaissance());
         lettre.setPatientSexe(patient.getSexe());
-        lettre.setPatientNumeroAssure(patient.getNumeroAssure());
+        lettre.setPatientNumeroAssure(request.getRegime() == Regime.SESAME ? null : patient.getNumeroAssure());
         lettre.setRegime(request.getRegime());
         lettre.setPrestations(prestations);
         lettre.setMontantTotal(sommeMontant(prestations));
@@ -281,7 +281,7 @@ public class LettreGarantieService {
         lettre.setMontantTotalSencsu(sommeSencsu(prestations));
         lettre.setCniRecto(request.getCniRecto());
         lettre.setCniVerso(request.getCniVerso());
-        lettre.setCarteAssureRecto(request.getCarteAssureRecto());
+        lettre.setCarteAssureRecto(request.getRegime() == Regime.SESAME ? null : request.getCarteAssureRecto());
         lettre.setAutreDocument(request.getAutreDocument());
         lettre.setAutreDocumentTitre(request.getAutreDocumentTitre());
         lettre.setCniNumeroOcr(numeroCni(request, patient));
@@ -469,7 +469,8 @@ public class LettreGarantieService {
             }
             // Idem pour ses identifiants, qui servent de clé de rapprochement : un patient
             // enregistré sans eux les reçoit de cette saisie (jamais écrasés s'ils existent).
-            if (texte(existant.getNumeroAssure()) == null && texte(request.getNumeroAssure()) != null) {
+            if (request.getRegime() != Regime.SESAME && texte(existant.getNumeroAssure()) == null
+                    && texte(request.getNumeroAssure()) != null) {
                 existant.setNumeroAssure(request.getNumeroAssure().trim());
                 modifie = true;
             }
@@ -490,7 +491,7 @@ public class LettreGarantieService {
                 .telephone(request.getTelephone())
                 .regime(request.getRegime())
                 .numeroCni(request.getNumeroCni())
-                .numeroAssure(request.getNumeroAssure())
+                .numeroAssure(request.getRegime() == Regime.SESAME ? null : request.getNumeroAssure())
                 .dateNaissance(request.getDateNaissance())
                 .sexe(request.getSexe())
                 .actif(true)

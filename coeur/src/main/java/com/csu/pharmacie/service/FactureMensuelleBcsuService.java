@@ -308,7 +308,7 @@ public class FactureMensuelleBcsuService {
     /** Photos de la lettre, par type de pièce du dossier (valeur nulle = pièce absente). */
     private static Map<String, String> photosDe(LettreGarantie lettre) {
         Map<String, String> photos = new LinkedHashMap<>();
-        photos.put(PieceDossier.CARTE_ASSURE, texte(lettre.getCarteAssureRecto()));
+        photos.put(PieceDossier.CARTE_ASSURE, lettre.getRegime() == Regime.SESAME ? null : texte(lettre.getCarteAssureRecto()));
         photos.put(PieceDossier.CNI_RECTO, texte(lettre.getCniRecto()));
         photos.put(PieceDossier.CNI_VERSO, texte(lettre.getCniVerso()));
         // Le « document libre » de la lettre n'est l'extrait de naissance que pour un enfant.
