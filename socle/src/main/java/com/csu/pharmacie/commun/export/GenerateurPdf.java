@@ -967,10 +967,10 @@ public class GenerateurPdf {
     /** Accumulateur générique : sert aussi bien par bénéficiaire que par structure ou régime. */
     /** Rang d'un type de structure (PS, CS, EPS… dans l'ordre de l'énumération) ; inconnu en dernier. */
     private static int rangType(String type) {
-        for (TypeStructure t : TypeStructure.values()) {
-            if (t.name().equals(type)) return t.ordinal();
-        }
-        return TypeStructure.values().length;
+        if (TypeStructure.CS.name().equals(type)) return 0;
+        if (TypeStructure.PS.name().equals(type)) return 1;
+        if (TypeStructure.EPS.name().equals(type)) return 2;
+        return 3;
     }
 
     private static final class Agregat {

@@ -390,9 +390,17 @@ public class GenerateurPdfEnfantsDistrict {
         collator.setStrength(Collator.PRIMARY);
         List<Bilan> bilans = new ArrayList<>(parStructure.values());
         bilans.forEach(b -> b.patients = ColonnesFactureStructure.parPatient(b.lignes).size());
-        bilans.sort(Comparator.comparing((Bilan b) -> b.type == null ? Integer.MAX_VALUE : b.type.ordinal())
+        bilans.sort(Comparator.comparing((Bilan b) -> rangType(b.type))
                 .thenComparing(b -> b.nom, collator));
         return bilans;
+    }
+
+    /** Centres de santé d'abord, puis postes de santé et EPS. */
+    private static int rangType(TypeStructure type) {
+        if (type == TypeStructure.CS) return 0;
+        if (type == TypeStructure.PS) return 1;
+        if (type == TypeStructure.EPS) return 2;
+        return 3;
     }
 
     /** Bilans regroupés par type de structure (PS, CS, EPS), dans cet ordre. */

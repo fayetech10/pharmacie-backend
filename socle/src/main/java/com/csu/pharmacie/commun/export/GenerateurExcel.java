@@ -178,9 +178,15 @@ public class GenerateurExcel {
         return lots.values().stream().sorted(ordre(Lot::type, Lot::nom)).toList();
     }
 
-    /** Postes de santé d'abord, puis centres et EPS ; ordre alphabétique dans chaque groupe. */
+    /** Centres de santé d'abord, puis postes de santé et EPS ; ordre alphabétique dans chaque groupe. */
     private static <T> Comparator<T> ordre(Function<T, TypeStructure> type, Function<T, String> nom) {
-        Function<T, Integer> rang = t -> type.apply(t) == null ? TypeStructure.values().length : type.apply(t).ordinal();
+        Function<T, Integer> rang = t -> {
+            TypeStructure ts = type.apply(t);
+            if (ts == TypeStructure.CS) return 0;
+            if (ts == TypeStructure.PS) return 1;
+            if (ts == TypeStructure.EPS) return 2;
+            return 3;
+        };
         return Comparator.comparing(rang).thenComparing(nom, String.CASE_INSENSITIVE_ORDER);
     }
 
