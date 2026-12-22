@@ -41,7 +41,7 @@ import java.util.Map;
  *       somme en lettres, visa du Médecin chef de District ;</li>
  *   <li>{@link #listeNominative} — toutes les prises en charge d'enfants du district, ligne
  *       par ligne : une ligne par prestation (cellules séparées), l'identité de l'enfant
- *       fusionnée verticalement sur sa visite, puis un récapitulatif par structure.</li>
+ *       fusionnée verticalement sur sa visite, puis un récapitulatif par structure sans les postes vides.</li>
  * </ul>
  *
  * <p>Les montants sont ceux des factures (le serveur les a calculés au forfait) : la
@@ -215,8 +215,7 @@ public class GenerateurPdfEnfantsDistrict {
 
             int rang = 1;
             for (Bilan b : bilans) {
-                // Une structure sans prise en charge n'a pas de bloc dans la liste : elle figure,
-                // à zéro, dans le récapitulatif qui suit.
+                // Une structure sans prise en charge n'a pas de bloc dans la liste.
                 if (b.lignes.isEmpty()) continue;
                 // Repère de la structure : la liste réunit plusieurs postes, chaque enfant y est situé.
                 PdfPCell structure = new PdfPCell(new Phrase(libelleStructure(b), F_LISTE_GRAS));
@@ -269,6 +268,7 @@ public class GenerateurPdfEnfantsDistrict {
             double totalMontant = 0;
             int i = 0;
             for (Bilan b : bilans) {
+                if (b.type == TypeStructure.PS && b.patients == 0 && b.lignes.isEmpty()) continue;
                 BaseColor fond = i++ % 2 == 1 ? ZEBRE : null;
                 recap.addCell(recap(postesSeulement ? b.nom : libelleStructure(b), F_RECAP, Element.ALIGN_LEFT, fond));
                 recap.addCell(recap(String.valueOf(b.patients), F_RECAP, Element.ALIGN_CENTER, fond));

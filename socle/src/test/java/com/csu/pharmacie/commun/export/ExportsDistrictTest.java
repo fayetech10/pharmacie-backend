@@ -80,6 +80,25 @@ class ExportsDistrictTest {
     }
 
     @Test
+    void listeNominativeEnfantsMasqueLesPostesSansPatientNiPrestation() throws Exception {
+        StructureDto posteVide = StructureDto.builder().id("ps-vide").nom("Poste sans activite")
+                .typeStructure(TypeStructure.PS).actif(true).build();
+        Map<String, StructureDto> annuaire = annuaire();
+        annuaire.put(posteVide.getId(), posteVide);
+        List<FactureStructure> factures = new ArrayList<>(facturesDuPosteSeulement());
+        factures.add(FactureStructure.builder().id("f-vide").structureSanitaireId("ps-vide")
+                .structureNom("Poste sans activite").regime(Regime.ZERO_CINQ_ANS).mois(10).annee(2026)
+                .lignes(new ArrayList<>()).build());
+
+        String contenu = texte(new GenerateurPdfEnfantsDistrict().listeNominative(factures, annuaire,
+                new GenerateurPdfEnfantsDistrict.Contexte("District sanitaire Thiès", "Thiès", 10, 2026)));
+        String recap = contenu.substring(contenu.indexOf("RÉCAPITULATIF PAR STRUCTURE"));
+        assertTrue(recap.contains("PS Lalane"), recap);
+        assertTrue(!recap.contains("Poste sans activite"), recap);
+        assertTrue(recap.contains("CS Centre de Sante de Dixieme"), recap);
+    }
+
+    @Test
     void listeNominativeEnfantsSepareLesPrestationsDUneMemeVisite() throws Exception {
         // Un enfant, une visite, deux prestations → deux lignes (cellules séparées), générées sans erreur.
         LigneFactureStructure p1 = LigneFactureStructure.builder().dossierId("d9").designation("Consultation")
