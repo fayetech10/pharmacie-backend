@@ -14,9 +14,13 @@ import com.csu.pharmacie.entity.FactureStructure;
 import com.csu.pharmacie.entity.Regime;
 import com.csu.pharmacie.entity.Role;
 import com.csu.pharmacie.utils.PdfFactureEnfants;
+import com.itextpdf.text.Document;
+import com.itextpdf.text.pdf.PdfCopy;
+import com.itextpdf.text.pdf.PdfReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -188,17 +192,37 @@ public class ServiceConsolidation {
     }
 
     /**
-     * « Situation 0-5 ans » du district, 2/2 : un seul PDF qui réunit, poste par poste puis
-     * centre par centre, la « Liste + facture 0-5 ans » de chacun — page de garde (la facture)
-     * puis liste nominative, le document même que la structure télécharge depuis sa facture.
+     * « Facture Globale » du district : un seul PDF réunissant la facture globale
+     * (page de garde, totaux cumulés de tous les postes et centres) suivie de la liste
+     * nominative consolidée du district.
      */
     public byte[] facturesEnfantsPdf(String districtId, Integer mois, Integer annee) {
         DonneesEnfants donnees = donneesEnfants(districtId, mois, annee);
         GenerateurPdfEnfantsDistrict.Contexte ctx = donnees.contexte();
-        // Une seule facture globale du district : totaux (patients, prestations, montant) de
-        // tous les postes et centres cumulés, au lieu d'une facture par structure.
-        return PdfFactureEnfants.factureGlobale(donnees.factures(), ctx.districtNom(), ctx.regionNom(),
+        byte[] facture = PdfFactureEnfants.factureGlobale(donnees.factures(), ctx.districtNom(), ctx.regionNom(),
                 ctx.mois(), ctx.annee());
+        byte[] liste = generateurPdfEnfants.listeNominative(donnees.factures(), donnees.structures(), ctx);
+        return fusionnerPdf(facture, liste);
+    }
+
+    private static byte[] fusionnerPdf(byte[]... documents) {
+        try (ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
+            Document doc = new Document();
+            PdfCopy copie = new PdfCopy(doc, sortie);
+            doc.open();
+            for (byte[] contenu : documents) {
+                if (contenu == null || contenu.length == 0) continue;
+                PdfReader lecteur = new PdfReader(contenu);
+                for (int p = 1; p <= lecteur.getNumberOfPages(); p++) {
+                    copie.addPage(copie.getImportedPage(lecteur, p));
+                }
+                lecteur.close();
+            }
+            doc.close();
+            return sortie.toByteArray();
+        } catch (Exception e) {
+            throw ExceptionMetier.invalide("Fusion des PDF impossible : " + e.getMessage());
+        }
     }
 
     private record DonneesEnfants(List<FactureStructure> factures, Map<String, StructureDto> structures,
