@@ -206,6 +206,20 @@ public class ServiceUtilisateur {
         }
     }
 
+    /** Met à jour le nom des comptes de connexion rattachés à la structure lorsqu'elle est renommée. */
+    @Transactional
+    public void renommerComptesStructure(String structureId, String ancienNom, String nouveauNom) {
+        if (nouveauNom == null || nouveauNom.isBlank() || nouveauNom.equals(ancienNom)) {
+            return;
+        }
+        for (User compte : comptesDeStructure(structureId)) {
+            if (compte.getNom() == null || compte.getNom().isBlank() || compte.getNom().equals(ancienNom)) {
+                compte.setNom(nouveauNom);
+                depotUtilisateur.save(compte);
+            }
+        }
+    }
+
     /**
      * Nouveau mot de passe temporaire pour le compte de connexion d'une structure — créé
      * s'il n'existe pas encore (structures importées, antérieures à la création

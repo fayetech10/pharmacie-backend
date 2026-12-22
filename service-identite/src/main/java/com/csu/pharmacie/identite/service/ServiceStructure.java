@@ -215,6 +215,7 @@ public class ServiceStructure {
             }
             structure.setCode(modifications.getCode());
         }
+        String ancienNom = structure.getNom();
         if (modifications.getNom() != null) {
             structure.setNom(modifications.getNom());
         }
@@ -244,6 +245,7 @@ public class ServiceStructure {
         // Une modification ne fait pas sortir une structure de la région du service régional.
         verifierPerimetre(structure);
         StructureSanitaire enregistree = depotStructure.save(structure);
+        serviceUtilisateur.renommerComptesStructure(id, ancienNom, enregistree.getNom());
         propagerAuxPostes(enregistree);
         retirerAutresSieges(enregistree);
         return enregistree;
