@@ -28,7 +28,7 @@ public class NumerotationJpa implements Numerotation {
         String cle = "%s-%d%02d".formatted(prefixe, annee, mois);
         for (int tentative = 1; tentative <= TENTATIVES; tentative++) {
             try {
-                return "%s-%05d".formatted(cle, compteur.incrementer(cle));
+                return String.valueOf(compteur.incrementer(cle));
             } catch (ObjectOptimisticLockingFailureException | DataIntegrityViolationException e) {
                 if (tentative == TENTATIVES) {
                     throw ExceptionMetier.conflit(
