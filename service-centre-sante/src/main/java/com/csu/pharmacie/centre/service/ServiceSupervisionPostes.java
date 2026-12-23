@@ -66,6 +66,12 @@ public class ServiceSupervisionPostes {
         return serviceFacture.facturesDesPostesDuDistrict(districtCourant(), mois, annee, regime, statut);
     }
 
+    /** Factures des autres régimes (hors 0-5 ans) des structures du district, en observation. */
+    public List<FactureStructure> facturesAutresRegimes(Integer mois, Integer annee, Regime regime,
+                                                        StatutFacture statut) {
+        return serviceFacture.facturesAutresRegimesDuDistrict(districtCourant(), mois, annee, regime, statut);
+    }
+
     /**
      * Vue repliée « un bloc par poste » : c'est ce que l'écran affiche par défaut.
      * Un centre peut polariser des dizaines de postes qui émettent chacun une facture par

@@ -58,6 +58,7 @@ public class ServiceCarteCsu {
         fabrique.setReadTimeout(delaiLecture);
         this.client = RestClient.builder()
                 .baseUrl(urlBase)
+                .defaultHeader("User-Agent", "Mozilla/5.0 (compatible; SEN-CSU/1.0)")
                 .requestFactory(fabrique)
                 .build();
         this.periodeObservationMois = Math.max(0, periodeObservationMois);

@@ -139,8 +139,8 @@ public class ConfigurationCommune {
     @ConditionalOnBean(DepotFactureStructure.class)
     @ConditionalOnMissingBean
     public ServiceCarteCsu serviceCarteCsu(@Value("${app.carte-csu.url:https://carte.sencsu.sn}") String url,
-                                           @Value("${app.carte-csu.delai-connexion-ms:5000}") int delaiConnexion,
-                                           @Value("${app.carte-csu.delai-lecture-ms:10000}") int delaiLecture,
+                                           @Value("${app.carte-csu.delai-connexion-ms:10000}") int delaiConnexion,
+                                           @Value("${app.carte-csu.delai-lecture-ms:15000}") int delaiLecture,
                                            @Value("${app.carte-csu.periode-observation-mois:1}") int periodeObservationMois) {
         return new ServiceCarteCsu(url, delaiConnexion, delaiLecture, periodeObservationMois);
     }

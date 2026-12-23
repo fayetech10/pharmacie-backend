@@ -268,6 +268,20 @@ public class ServiceFacturation {
                 .toList();
     }
 
+    /** Factures des autres régimes (hors 0-5 ans) des structures du district, en observation. */
+    public List<FactureStructure> facturesAutresRegimesDuDistrict(String districtId, Integer mois, Integer annee,
+                                                                  Regime regime, StatutFacture statut) {
+        if (regime == Regime.ZERO_CINQ_ANS) {
+            return List.of();
+        }
+        List<StructureDto> structures = clientIdentite.structuresDuDistrict(districtId);
+        return facturesDuDistrict(districtId, structures, mois, annee, regime).stream()
+                .filter(f -> f.getRegime() != Regime.ZERO_CINQ_ANS)
+                .filter(f -> f.getStatut() != StatutFacture.BROUILLON)
+                .filter(f -> statut == null || f.getStatut() == statut)
+                .toList();
+    }
+
     /**
      * District d'une facture : celui figé à sa création, à défaut celui de sa structure
      * émettrice (factures du cœur, créées sans district). {@code null} si aucun.

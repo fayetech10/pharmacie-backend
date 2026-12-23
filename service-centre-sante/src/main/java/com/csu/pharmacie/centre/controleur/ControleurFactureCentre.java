@@ -66,6 +66,15 @@ public class ControleurFactureCentre extends ControleurFacturation {
         return supervision.facturesDesPostes(mois, annee, regime, statut);
     }
 
+    /** Factures des autres régimes (hors 0-5 ans) des structures du district, en observation. */
+    @GetMapping("/postes-rattaches/autres-regimes")
+    public List<FactureStructure> facturesAutresRegimes(@RequestParam(required = false) Integer mois,
+                                                        @RequestParam(required = false) Integer annee,
+                                                        @RequestParam(required = false) Regime regime,
+                                                        @RequestParam(required = false) StatutFacture statut) {
+        return supervision.facturesAutresRegimes(mois, annee, regime, statut);
+    }
+
     /** Même contenu, groupé par poste — la vue repliée de l'écran. */
     @GetMapping("/postes-rattaches/groupees")
     public List<ServiceSupervisionPostes.BlocPoste> facturesPostesGroupees(
