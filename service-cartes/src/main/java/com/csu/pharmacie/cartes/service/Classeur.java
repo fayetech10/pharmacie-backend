@@ -4,7 +4,9 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.ClientAnchor;
 import org.apache.poi.ss.usermodel.CreationHelper;
+import org.apache.poi.common.usermodel.HyperlinkType;
 import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Hyperlink;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
@@ -33,6 +35,7 @@ final class Classeur {
     private final Workbook classeur = new XSSFWorkbook();
     private final Set<String> noms = new HashSet<>();
     private final CellStyle entete = classeur.createCellStyle();
+    private final CellStyle lien = classeur.createCellStyle();
 
     Classeur() {
         Font gras = classeur.createFont();
@@ -42,6 +45,14 @@ final class Classeur {
         entete.setFillForegroundColor(IndexedColors.DARK_GREEN.getIndex());
         entete.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         entete.setWrapText(true);
+        Font souligne = classeur.createFont();
+        souligne.setUnderline(Font.U_SINGLE);
+        souligne.setColor(IndexedColors.BLUE.getIndex());
+        lien.setFont(souligne);
+    }
+
+    /** Lien vers un fichier voisin du classeur (chemin relatif, ex. {@code photos/REC-2026-00001/recu.jpg}). */
+    record Lien(String texte, String chemin) {
     }
 
     /** Image placée dans une cellule. */
@@ -96,6 +107,14 @@ final class Classeur {
             return;
         }
         Cell cellule = ligne.createCell(colonne);
+        if (valeur instanceof Lien l) {
+            Hyperlink h = classeur.getCreationHelper().createHyperlink(HyperlinkType.FILE);
+            h.setAddress(l.chemin());
+            cellule.setCellValue(l.texte());
+            cellule.setHyperlink(h);
+            cellule.setCellStyle(lien);
+            return;
+        }
         if (valeur instanceof Number nombre) {
             cellule.setCellValue(nombre.doubleValue());
         } else if (valeur instanceof LocalDate date) {

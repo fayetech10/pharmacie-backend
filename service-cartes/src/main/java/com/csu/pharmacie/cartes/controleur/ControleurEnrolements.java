@@ -85,6 +85,16 @@ public class ControleurEnrolements {
         return Telechargement.excel("enrolements", enrolements.exporter(du, au, agentId));
     }
 
+    /** Dossier ZIP (classeur Excel + dossier photos et reçus), même périmètre que la liste. */
+    @GetMapping("/dossier")
+    @Acces({ADMIN, CARTES_SUPERVISEUR, CARTES_DISTRIBUTION, CARTES_AGENT})
+    public void dossier(@RequestParam(value = "du", required = false) LocalDate du,
+                        @RequestParam(value = "au", required = false) LocalDate au,
+                        @RequestParam(value = "agentId", required = false) String agentId,
+                        jakarta.servlet.http.HttpServletResponse reponse) throws java.io.IOException {
+        Telechargement.zip(enrolements.dossierComplet(du, au, agentId), reponse);
+    }
+
     @PostMapping("/rapprochement")
     @Acces(ADMIN)
     public ServiceRapprochement.Bilan rapprocher() {

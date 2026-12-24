@@ -299,15 +299,51 @@ public class ServiceEnrolements {
     public byte[] exporter(LocalDate du, LocalDate au, String agentId) {
         List<List<?>> lignes = new ArrayList<>();
         for (Dossier d : lister(du, au, agentId)) {
-            DossierEnrolement e = d.enrolement();
-            d.personnes().forEach(p -> lignes.add(Arrays.asList(e.getNumero(), e.getDateEnrolement(), libelle(e.getType()), e.getLieu(),
-                    e.getAgentNom(), e.getAdherentNom(), e.getAdherentCode(), "ADHERENT".equals(p.getRole()) ? "Adhérent" : "Personne à charge",
-                    p.getLien(), p.getPrenom(), p.getNom(), p.getSexe(), p.getDateNaissance(), p.getTelephone(), p.getNin(),
-                    p.isProduite() ? "Produite" : "À produire", p.getCodeImmatriculation(), p.getDateProduction())));
+            d.personnes().forEach(p -> lignes.add(ligneExport(d.enrolement(), p)));
         }
-        return new Classeur().feuille("Enrôlements", List.of("N° dossier", "Date", "Type", "Lieu", "Agent", "Adhérent", "Code adhérent",
-                "Rôle", "Lien", "Prénom", "Nom", "Sexe", "Date de naissance", "Téléphone", "NIN / extrait", "Carte",
-                "Code immatriculation", "Produite le"), lignes).octets();
+        return new Classeur().feuille("Enrôlements", COLONNES_EXPORT, lignes).octets();
+    }
+
+    private static final List<String> COLONNES_EXPORT = List.of("N° dossier", "Date", "Type", "Lieu", "Agent", "Adhérent",
+            "Code adhérent", "Rôle", "Lien", "Prénom", "Nom", "Sexe", "Date de naissance", "Téléphone", "NIN / extrait", "Carte",
+            "Code immatriculation", "Produite le");
+
+    private static List<Object> ligneExport(DossierEnrolement e, PersonneEnrolee p) {
+        return new ArrayList<>(Arrays.asList(e.getNumero(), e.getDateEnrolement(), libelle(e.getType()), e.getLieu(),
+                e.getAgentNom(), e.getAdherentNom(), e.getAdherentCode(), "ADHERENT".equals(p.getRole()) ? "Adhérent" : "Personne à charge",
+                p.getLien(), p.getPrenom(), p.getNom(), p.getSexe(), p.getDateNaissance(), p.getTelephone(), p.getNin(),
+                p.isProduite() ? "Produite" : "À produire", p.getCodeImmatriculation(), p.getDateProduction()));
+    }
+
+    /**
+     * Dossier complet (ZIP) : le classeur, les photos des personnes et les reçus, avec un lien cliquable par
+     * photo. Même périmètre que la liste : un agent n'obtient que ses propres enrôlements.
+     */
+    @Transactional
+    public Telechargeable dossierComplet(LocalDate du, LocalDate au, String agentId) {
+        List<Dossier> dossiers = lister(du, au, agentId);
+        List<String> ids = new ArrayList<>();
+        dossiers.forEach(d -> {
+            ids.add(d.enrolement().getRecuId());
+            d.personnes().forEach(p -> ids.add(p.getPhotoId()));
+        });
+        ArchiveDossiers archive = new ArchiveDossiers("enrolements", fichiers, ids);
+        List<List<?>> lignes = new ArrayList<>();
+        for (Dossier d : dossiers) {
+            DossierEnrolement e = d.enrolement();
+            Classeur.Lien recu = archive.photo(e.getNumero(), "recu", e.getRecuId(), "Reçu");
+            for (PersonneEnrolee p : d.personnes()) {
+                List<Object> ligne = ligneExport(e, p);
+                ligne.add(archive.photo(e.getNumero(), (p.getOrdre() + 1) + "_" + p.getPrenom() + "_" + p.getNom(), p.getPhotoId(), "Photo"));
+                ligne.add(recu);
+                lignes.add(ligne);
+            }
+        }
+        List<String> colonnes = new ArrayList<>(COLONNES_EXPORT);
+        colonnes.addAll(List.of("Photo", "Reçu de paiement"));
+        byte[] classeur = new Classeur().feuille("Enrôlements", colonnes, lignes).octets();
+        journal.tracer("Enrôlements téléchargés", null, dossiers.size() + " dossier(s)");
+        return new Telechargeable(archive.racine().replace("/", ""), sortie -> archive.ecrire(sortie, "enrolements", classeur, fichiers));
     }
 
     private Dossier dossier(DossierEnrolement e) {

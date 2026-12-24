@@ -52,12 +52,15 @@ public class ServiceComptes {
     private final ServiceJournal journal;
     private final ServiceNotifications notifications;
     private final ServiceReclamations reclamations;
+    private final com.csu.pharmacie.cartes.depot.DepotNotification depotNotifications;
     private final String motDePasseInitial;
 
     public ServiceComptes(DepotCompte comptes, DepotProfil profils, DepotCarte cartes, PasswordEncoder encodeur,
                           ServiceJournal journal, ServiceNotifications notifications,
                           @Lazy ServiceReclamations reclamations,
+                          com.csu.pharmacie.cartes.depot.DepotNotification depotNotifications,
                           @Value("${app.cartes.mot-de-passe-initial:passer}") String motDePasseInitial) {
+        this.depotNotifications = depotNotifications;
         this.comptes = comptes;
         this.profils = profils;
         this.cartes = cartes;
@@ -197,6 +200,73 @@ public class ServiceComptes {
         profils.save(profil);
         journal.tracer("Mot de passe réinitialisé", IntercepteurAcces.nom(compte), null);
         return motDePasseInitial;
+    }
+
+    /**
+     * Supprime un compte du suivi des cartes. L'historique (réclamations, enrôlements, journal) garde le nom
+     * de la personne. Refusé pour son propre compte et pour un agent qui a encore des cartes en main ;
+     * les réclamations ouvertes d'un TSI sont réparties entre les autres TSI ; les cartes pas encore
+     * remises à l'agent redeviennent « sans agent » (rattachées au prochain compte de même nom de feuille).
+     */
+    @Transactional
+    public void supprimer(String id) {
+        if (id.equals(Session.courante().id())) {
+            throw ExceptionMetier.interdit("Vous ne pouvez pas supprimer votre propre compte.");
+        }
+        User compte = administrable(id);
+        String nom = IntercepteurAcces.nom(compte);
+        List<CarteBeneficiaire> enMain = cartes.findByAgentIdAndStatut(id, com.csu.pharmacie.entity.cartes.StatutCarte.REMISE_AGENT);
+        if (!enMain.isEmpty()) {
+            throw ExceptionMetier.conflit(nom + " a encore " + enMain.size() + " carte(s) en main, pas encore remise(s) aux bénéficiaires. "
+                    + "Faites-les remettre ou récupérez-les avant de supprimer le compte ; en attendant, vous pouvez le désactiver.");
+        }
+        List<CarteBeneficiaire> aRecevoir = cartes.findByAgentIdAndStatut(id, com.csu.pharmacie.entity.cartes.StatutCarte.PRODUITE);
+        aRecevoir.forEach(c -> {
+            c.setAgentId(null);
+            c.setDateAttribution(null);
+        });
+        cartes.saveAll(aRecevoir);
+        if (compte.getRole() == Role.CARTES_TSI) {
+            reclamations.repartirDossiersDe(id);
+        }
+        depotNotifications.supprimerPour(id);
+        profils.deleteById(id);
+        comptes.delete(compte);
+        comptes.flush();
+        journal.tracer("Utilisateur supprimé", nom, compte.getUsername() + " – " + libelleRole(compte.getRole())
+                + (aRecevoir.isEmpty() ? "" : " – " + aRecevoir.size() + " carte(s) non reçue(s) remise(s) sans agent"));
+    }
+
+    /**
+     * Identifiants des comptes (tous, ou d'un rôle) pour les remettre aux utilisateurs. Les mots de passe
+     * sont chiffrés et illisibles : seul le mot de passe initial est indiqué, pour les comptes qui ne l'ont
+     * pas encore changé.
+     */
+    public byte[] exporterIdentifiants(Role role) {
+        List<List<?>> lignes = lister().stream().filter(c -> role == null || c.role() == role)
+                .sorted(Comparator.comparing((Compte c) -> c.role().ordinal()).thenComparing(Compte::nomComplet, String.CASE_INSENSITIVE_ORDER))
+                .map(c -> java.util.Arrays.asList(c.prenom(), c.nom(), c.identifiant(),
+                        c.motDePasseAChanger() ? motDePasseInitial : "(personnel, déjà changé)",
+                        c.motDePasseAChanger() ? "Oui" : "Non", libelleRole(c.role()),
+                        c.typeAgent() == null ? null : c.typeAgent() == TypeAgentCarte.BUREAU ? "Bureau" : "Promotion",
+                        c.telephone(), c.zone(), c.actif() ? "Actif" : "Désactivé", c.creeLe()))
+                .collect(Collectors.toList());
+        journal.tracer("Identifiants téléchargés", null, (role == null ? "tous les comptes" : libelleRole(role)) + " – " + lignes.size() + " compte(s)");
+        return new Classeur().feuille("Identifiants",
+                List.of("Identifiants du suivi des cartes" + (role == null ? "" : " – " + libelleRole(role)),
+                        "Mot de passe initial à changer à la première connexion. Document confidentiel : à remettre en main propre."),
+                List.of("Prénom", "Nom", "Identifiant", "Mot de passe", "À changer à la 1re connexion", "Rôle", "Type agent",
+                        "Téléphone", "Zone", "État", "Créé le"), lignes).octets();
+    }
+
+    public static String libelleRole(Role role) {
+        return role == null ? "" : switch (role) {
+            case CARTES_SUPERVISEUR -> "Superviseur";
+            case CARTES_DISTRIBUTION -> "Distribution";
+            case CARTES_AGENT -> "Agent";
+            case CARTES_TSI -> "TSI";
+            default -> role.name();
+        };
     }
 
     @Transactional

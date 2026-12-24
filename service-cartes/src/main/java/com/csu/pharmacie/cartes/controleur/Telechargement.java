@@ -18,6 +18,15 @@ final class Telechargement {
         return fichier(nom + "-" + LocalDate.now() + ".zip", "application/zip", octets);
     }
 
+    /** ZIP écrit au fil de l'eau dans la réponse (dossiers avec photos, potentiellement volumineux). */
+    static void zip(com.csu.pharmacie.cartes.service.Telechargeable t, jakarta.servlet.http.HttpServletResponse reponse) throws java.io.IOException {
+        reponse.setContentType("application/zip");
+        reponse.setHeader("Content-Disposition", "attachment; filename=\"" + t.nom() + ".zip\"");
+        reponse.setHeader("Cache-Control", "no-store");
+        t.ecriture().accept(reponse.getOutputStream());
+        reponse.flushBuffer();
+    }
+
     private static ResponseEntity<byte[]> fichier(String nom, String type, byte[] octets) {
         return ResponseEntity.ok().header("Content-Type", type)
                 .header("Content-Disposition", "attachment; filename=\"" + nom + "\"").body(octets);

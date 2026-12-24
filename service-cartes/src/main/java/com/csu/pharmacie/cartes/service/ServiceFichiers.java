@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -119,6 +120,23 @@ public class ServiceFichiers {
     public Contenu lireSansControle(String id) {
         return id == null ? null : depot.findById(id)
                 .filter(f -> Files.exists(chemin(f.getId()))).map(this::contenu).orElse(null);
+    }
+
+    /** Extension (jpg, png, webp) de chaque fichier présent sur disque parmi {@code ids}. */
+    public java.util.Map<String, String> extensions(Collection<String> ids) {
+        java.util.Map<String, String> ext = new java.util.HashMap<>();
+        List<String> valides = ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        for (int i = 0; i < valides.size(); i += 500) {
+            depot.findAllById(valides.subList(i, Math.min(valides.size(), i + 500))).stream()
+                    .filter(f -> Files.exists(chemin(f.getId())))
+                    .forEach(f -> ext.put(f.getId(), f.getTypeMime().substring("image/".length()).replace("jpeg", "jpg")));
+        }
+        return ext;
+    }
+
+    /** Copie le fichier dans {@code sortie} sans le charger en mémoire. */
+    public void copier(String id, java.io.OutputStream sortie) throws IOException {
+        Files.copy(chemin(id), sortie);
     }
 
     @Transactional

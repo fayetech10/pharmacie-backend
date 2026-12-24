@@ -42,7 +42,7 @@ public class ServiceTableauDeBord {
     public record Enrolements(long enroles, long produits, long reste) {
     }
 
-    public record Reclamations(long total, long ouvertes, long traitees, long nonAffectees, long retrouves, long nonRetrouves) {
+    public record Reclamations(long total, long ouvertes, long traitees, long nonAffectees, long retrouves, long nonRetrouves, long rejetees) {
     }
 
     public record LigneAgent(String id, String nom, TypeAgentCarte type, long total, long produites, long chezAgent, long dormantes,
@@ -95,10 +95,11 @@ public class ServiceTableauDeBord {
 
     private static Reclamations reclamations(List<ReclamationCarte> dossiers) {
         long traitees = dossiers.stream().filter(r -> r.getStatut() == StatutReclamation.TRAITEE).count();
-        return new Reclamations(dossiers.size(), dossiers.size() - traitees, traitees,
+        long rejetees = dossiers.stream().filter(r -> r.getStatut() == StatutReclamation.REJETEE).count();
+        return new Reclamations(dossiers.size(), dossiers.size() - traitees - rejetees, traitees,
                 dossiers.stream().filter(r -> r.getStatut() == StatutReclamation.NON_AFFECTEE).count(),
                 dossiers.stream().mapToLong(ReclamationCarte::getNbRetrouves).sum(),
-                dossiers.stream().mapToLong(ReclamationCarte::getNbNonRetrouves).sum());
+                dossiers.stream().mapToLong(ReclamationCarte::getNbNonRetrouves).sum(), rejetees);
     }
 
     private List<LigneAgent> agents(Map<String, Long> dormantes) {
@@ -108,7 +109,7 @@ public class ServiceTableauDeBord {
         reclamations.compterParAgent().forEach(l -> {
             long[] n = dossiers.computeIfAbsent((String) l[0], k -> new long[2]);
             n[0] += (Long) l[2];
-            n[1] += l[1] == StatutReclamation.TRAITEE ? (Long) l[2] : 0;
+            n[1] += ((StatutReclamation) l[1]).estOuverte() ? 0 : (Long) l[2];
         });
         List<LigneAgent> lignes = new ArrayList<>();
         for (ServiceComptes.Compte a : comptes.deTerrain()) {

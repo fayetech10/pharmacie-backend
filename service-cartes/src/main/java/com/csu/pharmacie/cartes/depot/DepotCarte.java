@@ -49,6 +49,8 @@ public interface DepotCarte extends JpaRepository<CarteBeneficiaire, String> {
     @Query("select c.statut, count(c) from CarteBeneficiaire c group by c.statut")
     List<Object[]> compterParStatut();
 
+    List<CarteBeneficiaire> findByAgentIdAndStatut(String agentId, com.csu.pharmacie.entity.cartes.StatutCarte statut);
+
     @Query("select c.statut, count(c) from CarteBeneficiaire c where c.agentId = :agentId group by c.statut")
     List<Object[]> compterPour(String agentId);
 

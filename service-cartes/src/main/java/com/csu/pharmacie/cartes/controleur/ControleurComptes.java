@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,6 +59,20 @@ public class ControleurComptes {
     @Acces(ADMIN)
     public Map<String, String> reinitialiser(@PathVariable("id") String id) {
         return Map.of("motDePasse", comptes.reinitialiserMotDePasse(id));
+    }
+
+    @DeleteMapping("/utilisateurs/{id}")
+    @Acces(ADMIN)
+    public void supprimer(@PathVariable("id") String id) {
+        comptes.supprimer(id);
+    }
+
+    /** Identifiants de tous les comptes, ou d'un rôle ({@code role=CARTES_AGENT}…). */
+    @GetMapping("/utilisateurs/identifiants")
+    @Acces(ADMIN)
+    public ResponseEntity<byte[]> identifiants(@RequestParam(value = "role", required = false) com.csu.pharmacie.entity.Role role) {
+        return Telechargement.excel("identifiants" + (role == null ? "" : "-" + ServiceComptes.libelleRole(role).toLowerCase()),
+                comptes.exporterIdentifiants(role));
     }
 
     @GetMapping("/utilisateurs/suggestions")

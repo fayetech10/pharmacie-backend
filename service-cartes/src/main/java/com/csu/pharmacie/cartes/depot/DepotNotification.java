@@ -11,6 +11,10 @@ public interface DepotNotification extends JpaRepository<NotificationCarte, Stri
 
     List<NotificationCarte> findByUtilisateurIdOrderByDateDesc(String utilisateurId, Pageable page);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("delete from NotificationCarte n where n.utilisateurId = :utilisateurId")
+    int supprimerPour(String utilisateurId);
+
     long countByUtilisateurIdAndLueFalse(String utilisateurId);
 
     @Modifying

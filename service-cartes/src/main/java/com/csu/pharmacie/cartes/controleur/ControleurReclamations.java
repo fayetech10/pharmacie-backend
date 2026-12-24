@@ -59,6 +59,22 @@ public class ControleurReclamations {
         return reclamations.traiter(id, decisions);
     }
 
+    public record Rejet(String motif) {
+    }
+
+    /** Rejet pour informations non conformes ; le motif est transmis à l'agent. */
+    @PostMapping("/reclamations/{id}/rejet")
+    @Acces({ADMIN, CARTES_TSI})
+    public ServiceReclamations.Detail rejeter(@PathVariable("id") String id, @RequestBody Rejet rejet) {
+        return reclamations.rejeter(id, rejet == null ? null : rejet.motif());
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/reclamations/{id}/rejet")
+    @Acces({ADMIN, CARTES_TSI})
+    public ServiceReclamations.Detail annulerRejet(@PathVariable("id") String id) {
+        return reclamations.annulerRejet(id);
+    }
+
     @PostMapping("/reclamations/pieces")
     @Acces({ADMIN, CARTES_AGENT, CARTES_TSI})
     public List<ServiceReclamations.Doublon> verifierPieces(@RequestBody List<String> numeros) {
@@ -91,6 +107,18 @@ public class ControleurReclamations {
     public ResponseEntity<byte[]> photos(@RequestParam(value = "du", required = false) LocalDate du,
                                          @RequestParam(value = "au", required = false) LocalDate au) {
         return Telechargement.zip("photos-reclamations", reclamations.exporterPhotos(du, au));
+    }
+
+    /**
+     * Dossier ZIP (classeur Excel + dossier photos, pièces comprises). TSI : ses réclamations ;
+     * administrateur et superviseur : toutes.
+     */
+    @GetMapping("/reclamations/dossier")
+    @Acces({ADMIN, CARTES_SUPERVISEUR, CARTES_TSI})
+    public void dossier(@RequestParam(value = "du", required = false) LocalDate du,
+                        @RequestParam(value = "au", required = false) LocalDate au,
+                        jakarta.servlet.http.HttpServletResponse reponse) throws java.io.IOException {
+        Telechargement.zip(reclamations.dossierComplet(du, au), reponse);
     }
 
     /** Adhérent d'un formulaire F2 ou d'un rajout ({@code rajout = true}). */

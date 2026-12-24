@@ -16,13 +16,13 @@ public interface DepotReclamation extends JpaRepository<ReclamationCarte, String
 
     List<ReclamationCarte> findByTsiIdOrderByDateCreationDesc(String tsiId);
 
-    @Query("select r from ReclamationCarte r where r.tsiId = :tsiId and r.statut <> com.csu.pharmacie.entity.cartes.StatutReclamation.TRAITEE order by r.dateCreation")
+    @Query("select r from ReclamationCarte r where r.tsiId = :tsiId and r.statut not in (com.csu.pharmacie.entity.cartes.StatutReclamation.TRAITEE, com.csu.pharmacie.entity.cartes.StatutReclamation.REJETEE) order by r.dateCreation")
     List<ReclamationCarte> ouvertesDe(String tsiId);
 
     @Query("select r from ReclamationCarte r where r.statut = com.csu.pharmacie.entity.cartes.StatutReclamation.NON_AFFECTEE order by r.dateCreation")
     List<ReclamationCarte> nonAffectees();
 
-    @Query("select r from ReclamationCarte r where r.statut <> com.csu.pharmacie.entity.cartes.StatutReclamation.TRAITEE order by r.dateCreation")
+    @Query("select r from ReclamationCarte r where r.statut not in (com.csu.pharmacie.entity.cartes.StatutReclamation.TRAITEE, com.csu.pharmacie.entity.cartes.StatutReclamation.REJETEE) order by r.dateCreation")
     List<ReclamationCarte> ouvertes();
 
     /** [tsiId, statut, nombre]. */

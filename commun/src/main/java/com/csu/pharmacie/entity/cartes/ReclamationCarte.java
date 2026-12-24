@@ -66,6 +66,10 @@ public class ReclamationCarte {
     private int nbATraiter;
     private int nbRetrouves;
     private int nbNonRetrouves;
+    /** Motif du rejet, transmis à l'agent (statut REJETEE). */
+    @Column(length = 1000)
+    private String motifRejet;
+    private String rejetePar;
     private LocalDateTime dateTraitement;
     private boolean vueParAgent;
 
